@@ -1,5 +1,25 @@
 # Pigeon
 
+# Pigeon
+
+Pigeon delivers small, well-timed gestures to a partner who is far away. Consented signals your partner chooses to share (cycle phase, mood, calendar) trigger a scheduled note, photo, or voice memo that lands in their inbox at the right moment, without you having to remember.
+
+## Team
+- [Name], [email] — role
+- [Name], [email] — role
+- [Name], [email] — role
+- [Name], [email] — role
+
+## Team contract
+[Link or paste from the Form a Team step]
+
+## Docs
+- [Project proposal](docs/pigeon-proposal.md)
+- Meeting minutes: `docs/minutes/`
+
+## Tech stack
+Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Supabase · Ktor · Koog · Coroutines
+
 
 
 ## Getting started

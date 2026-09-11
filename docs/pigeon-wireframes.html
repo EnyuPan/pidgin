@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pigeon wireframes</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper:#F5F0E6; --paper2:#EEE7DA; --ink:#1E2235; --ink2:#5A5E6E; --rule:#D8CFBF; --accent:#B07C86; --seal:#8A3A44; --shadow:rgba(30,34,53,.12);
+  }
+  [data-theme="midnight"] { --paper:#161B2C; --paper2:#1E2438; --ink:#EAE2D0; --ink2:#A39A88; --rule:#2E3550; --accent:#C48C96; --seal:#8A3A44; --shadow:rgba(0,0,0,.4); }
+  [data-theme="blush"] { --paper:#F3E9E6; --paper2:#EADDD8; --ink:#3A2735; --ink2:#7A6672; --rule:#D9C7C0; --accent:#A38254; --seal:#7E3B47; --shadow:rgba(58,39,53,.14); }
+
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Cormorant Garamond", Georgia, "Iowan Old Style", serif; background:#E9E4DA; color:#1E2235; padding:32px 24px 64px; }
+  .script { font-family:"Pinyon Script", "Cormorant Garamond", cursive; font-weight:400; }
+
+  header { max-width:1400px; margin:0 auto 24px; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  header h1 { font-size:56px; line-height:1; font-family:"Pinyon Script", cursive; font-weight:400; color:#1E2235; }
+  header p { font-size:17px; color:#5A5E6E; max-width:520px; line-height:1.4; }
+  .themes { display:flex; gap:8px; }
+  .themes button { font:inherit; font-size:16px; padding:8px 16px; border:1px solid #C9C0B0; background:#F5F0E6; border-radius:999px; cursor:pointer; color:#1E2235; }
+  .themes button[aria-pressed="true"] { background:#1E2235; color:#F5F0E6; border-color:#1E2235; }
+
+  .board { max-width:1400px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill, 300px); gap:40px 28px; justify-content:center; }
+  .frame { width:300px; }
+  .frame > figcaption { font-size:15px; color:#5A5E6E; margin-top:12px; line-height:1.4; }
+  .frame > figcaption b { color:#1E2235; font-weight:600; display:block; font-size:17px; }
+
+  .phone { width:300px; height:640px; background:var(--paper); color:var(--ink); border-radius:28px; box-shadow:0 20px 40px -20px var(--shadow), 0 0 0 1px var(--rule); overflow:hidden; position:relative; display:flex; flex-direction:column; }
+  .status { height:28px; display:flex; justify-content:space-between; padding:8px 22px 0; font-size:12px; color:var(--ink2); }
+  .screen { padding:14px 22px 20px; flex:1; display:flex; flex-direction:column; gap:14px; overflow:hidden; }
+  .nav { border-top:1px solid var(--rule); display:flex; justify-content:space-around; padding:12px 8px 16px; font-size:14px; color:var(--ink2); }
+  .nav span.on { color:var(--ink); border-bottom:1px solid var(--ink); padding-bottom:2px; }
+
+  .date { font-family:"Pinyon Script", cursive; font-size:26px; color:var(--ink); line-height:1; }
+  h2 { font-size:30px; font-weight:500; line-height:1.05; letter-spacing:-.01em; }
+  h3 { font-size:19px; font-weight:600; }
+  p, li { font-size:15px; line-height:1.45; color:var(--ink); }
+  .muted { color:var(--ink2); }
+  small { font-size:13px; color:var(--ink2); }
+  .rule { height:1px; background:var(--rule); }
+
+  .btn { display:inline-flex; align-items:center; justify-content:center; padding:11px 18px; border-radius:999px; font-size:17px; border:1px solid var(--ink); color:var(--ink); background:transparent; }
+  .btn.fill { background:var(--ink); color:var(--paper); }
+  .btn.seal { background:var(--seal); color:#F5F0E6; border-color:var(--seal); }
+
+  .paper { background:var(--paper2); border:1px solid var(--rule); border-radius:6px; padding:14px 16px; box-shadow:0 1px 0 var(--rule); }
+  .lined { background-image:repeating-linear-gradient(transparent 0 25px, var(--rule) 25px 26px); line-height:26px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .pill { font-size:13px; padding:3px 10px; border:1px solid var(--rule); border-radius:999px; color:var(--ink2); }
+  .pill.on { border-color:var(--ink); color:var(--ink); }
+  .list { display:flex; flex-direction:column; }
+  .list > div { padding:11px 0; border-bottom:1px solid var(--rule); }
+  .list > div:last-child { border-bottom:0; }
+  .sig { font-family:"Pinyon Script", cursive; font-size:24px; }
+  .wax { width:44px; height:44px; border-radius:50%; background:var(--seal); box-shadow:inset 0 0 0 4px rgba(255,255,255,.12), 0 2px 6px var(--shadow); display:grid; place-items:center; color:#F5F0E6; font-family:"Pinyon Script", cursive; font-size:24px; }
+  .field { border-bottom:1px solid var(--rule); padding:8px 0; font-size:16px; color:var(--ink2); }
+  .field b { color:var(--ink); font-weight:500; }
+  .option { display:flex; justify-content:space-between; align-items:baseline; padding:10px 12px; border:1px solid var(--rule); border-radius:8px; }
+  .option.on { border-color:var(--ink); }
+  .stamp { border:1px solid var(--accent); color:var(--accent); font-size:11px; padding:4px 6px; transform:rotate(-6deg); display:inline-block; line-height:1.2; text-align:center; }
+  .center { text-align:center; }
+  .grow { flex:1; }
+  .env { border:1px solid var(--rule); border-radius:4px; height:110px; position:relative; background:var(--paper2); overflow:hidden; }
+  .env:before { content:""; position:absolute; left:0; right:0; top:0; height:58px; background:var(--paper); border-bottom:1px solid var(--rule); clip-path:polygon(0 0, 100% 0, 50% 100%); }
+  .env .wax { position:absolute; left:50%; top:36px; transform:translateX(-50%); width:36px; height:36px; font-size:20px; }
+  .toolbar { display:flex; gap:14px; font-size:14px; color:var(--ink2); }
+  .toolbar span { border-bottom:1px solid transparent; }
+  .kbd { position:absolute; left:0; right:0; bottom:0; height:130px; background:var(--paper2); border-top:1px solid var(--rule); }
+  .map { flex:1; border:1px solid var(--rule); border-radius:8px; background:var(--paper2); position:relative; overflow:hidden; }
+  .map svg { width:100%; height:100%; }
+  .dots { display:flex; gap:6px; justify-content:center; }
+  .dots i { width:6px; height:6px; border-radius:50%; background:var(--rule); }
+  .dots i.on { background:var(--ink); }
+  .avatar { width:64px; height:64px; border-radius:50%; background:var(--paper2); border:1px solid var(--rule); display:grid; place-items:center; font-family:"Pinyon Script", cursive; font-size:32px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tpl { border:1px solid var(--rule); border-radius:6px; padding:12px 10px 10px; height:96px; display:flex; flex-direction:column; justify-content:space-between; background:var(--paper2); }
+  .tpl span { font-size:15px; }
+  .tpl i { font-style:italic; font-size:12px; color:var(--ink2); }
+
+  @media (prefers-reduced-motion:no-preference) { .themes button { transition:background .15s, color .15s; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Pigeon</h1>
+    <p>MVP wireframes. Nine screens, one flow: write, seal, fly, land. Switch the direction to see the same screens in each palette. Copy is real, not lorem.</p>
+  </div>
+  <div class="themes" role="group" aria-label="Design direction">
+    <button aria-pressed="true" data-t="vellum">Vellum</button>
+    <button aria-pressed="false" data-t="midnight">Midnight</button>
+    <button aria-pressed="false" data-t="blush">Blush</button>
+  </div>
+</header>
+
+<main class="board" id="board">
+
+<!-- 1 Welcome -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen center" style="justify-content:center; gap:22px">
+      <div class="grow"></div>
+      <div class="script" style="font-size:72px; line-height:1">Pigeon</div>
+      <p class="muted" style="font-size:17px; max-width:200px; margin:0 auto">Say it like it matters. Real letters, sent at pigeon speed.</p>
+      <div class="grow"></div>
+      <a class="btn fill">Begin</a>
+      <small>Already have a dovecote? Sign in</small>
+      <div class="dots"><i class="on"></i><i></i><i></i></div>
+    </div>
+  </div>
+  <figcaption><b>1. Welcome</b>One line, one button. The wordmark does the work.</figcaption>
+</figure>
+
+<!-- 2 Desk -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen">
+      <div class="date">Friday, the 11th of September</div>
+      <h2>Good morning, Lacia.</h2>
+      <a class="btn fill" style="align-self:flex-start">Write a letter</a>
+      <div class="rule"></div>
+      <h3>In flight</h3>
+      <div class="list">
+        <div class="row"><div>To Min-ji, Seoul<br><small>Lands Tuesday, 3 days to go</small></div><span class="pill">In flight</span></div>
+        <div class="row"><div>To Mum, Halifax<br><small>Lands tomorrow morning</small></div><span class="pill">In flight</span></div>
+      </div>
+      <h3>Received</h3>
+      <div class="list">
+        <div class="row"><div>From Daniel, Lisbon<br><small>Landed this morning. Unopened.</small></div><div class="wax" style="width:28px;height:28px;font-size:16px">D</div></div>
+        <div class="row"><div>From yourself, 2024<br><small>Landed last week</small></div></div>
+      </div>
+    </div>
+    <div class="nav"><span class="on">Desk</span><span>Sky</span><span>Dovecote</span></div>
+  </div>
+  <figcaption><b>2. Desk (home)</b>Today's date in script, then what's flying and what's landed. Unopened letters keep their seal.</figcaption>
+</figure>
+
+<!-- 3 Write -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen" style="gap:10px">
+      <div class="row"><small>Close</small><div class="toolbar"><span>Stationery</span><span>Template</span><span>Dictate</span></div></div>
+      <div class="paper lined grow" style="padding-top:8px">
+        <div class="script" style="font-size:20px; text-align:right; line-height:26px">11 September 2026</div>
+        <p style="line-height:26px; margin-top:26px">Dear Min-ji,</p>
+        <p style="line-height:26px; margin-top:26px">I've been meaning to write this for weeks, which is exactly why I'm not sending it as a text. Seoul feels far this month. I keep thinking about the last night on the river and</p>
+        <p style="line-height:26px; margin-top:26px" class="muted">|</p>
+      </div>
+      <div class="row"><small>412 words</small><a class="btn">Seal this letter</a></div>
+    </div>
+  </div>
+  <figcaption><b>3. Write</b>Paper is the whole screen. Date stamps itself in script. Tools sit above, out of the way.</figcaption>
+</figure>
+
+<!-- 4 Templates -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen">
+      <small>Back</small>
+      <h2>Begin with a template</h2>
+      <p class="muted">A starting shape. Every line is yours to change.</p>
+      <div class="grid2">
+        <div class="tpl"><span>A birthday</span><i>"Another year of you, which I count as luck."</i></div>
+        <div class="tpl"><span>An apology</span><i>"I've been turning it over, and you were right."</i></div>
+        <div class="tpl"><span>A thank you</span><i>"You didn't have to, and you did."</i></div>
+        <div class="tpl"><span>A love letter</span><i>"I'll say it slowly this time."</i></div>
+        <div class="tpl"><span>An invitation</span><i>"Come. Bring nothing but yourself."</i></div>
+        <div class="tpl"><span>To my future self</span><i>"By the time this lands, I hope..."</i></div>
+      </div>
+      <div class="grow"></div>
+      <a class="btn" style="align-self:center">Start blank instead</a>
+    </div>
+  </div>
+  <figcaption><b>4. Templates</b>Each one is a first line, not a form. Sets the register without writing the letter for you.</figcaption>
+</figure>
+
+<!-- 5 Seal & send -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen">
+      <small>Back to letter</small>
+      <h2>Seal and send</h2>
+      <div class="field">To <b>Min-ji Park</b> <span class="muted">via email</span></div>
+      <div class="field">From <b>Lacia</b></div>
+      <h3 style="margin-top:6px">When should it land?</h3>
+      <div class="option on"><span>Pigeon speed</span><small>Waterloo to Seoul, 5 days</small></div>
+      <div class="option"><span>A date</span><small>Choose</small></div>
+      <div class="option"><span>Straight away</span><small>Within the hour</small></div>
+      <p class="muted" style="font-size:14px">Sealed letters can't be edited. You have thirty minutes to change your mind after sealing.</p>
+      <div class="grow"></div>
+      <div class="row"><div class="wax">L</div><a class="btn seal grow">Seal with wax</a></div>
+    </div>
+  </div>
+  <figcaption><b>5. Seal and send</b>Pigeon speed is the default and it's explained in one line. The seal is the one moment of colour.</figcaption>
+</figure>
+
+<!-- 6 Sky -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen" style="gap:10px">
+      <h2>The sky</h2>
+      <p class="muted">Two of yours in flight. 1,204 pigeons over the world right now.</p>
+      <div class="map">
+        <svg viewBox="0 0 256 300" preserveAspectRatio="none">
+          <g fill="none" stroke="var(--rule)" stroke-width="1">
+            <path d="M20 120 C60 90 90 110 120 80 S200 70 236 90"/>
+            <path d="M10 200 C70 180 120 220 180 190 S230 200 250 210"/>
+            <path d="M40 260 C90 240 140 270 200 250"/>
+          </g>
+          <path d="M60 150 Q150 30 215 120" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="3 4"/>
+          <path d="M60 150 Q120 60 143 72" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+          <circle cx="60" cy="150" r="3" fill="var(--ink)"/>
+          <circle cx="215" cy="120" r="3" fill="none" stroke="var(--ink)"/>
+          <circle cx="143" cy="72" r="4.5" fill="var(--accent)"/>
+          <path d="M60 150 Q40 200 30 230" fill="none" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 4"/>
+          <circle cx="30" cy="230" r="3" fill="none" stroke="var(--ink2)"/>
+        </svg>
+      </div>
+      <div class="list">
+        <div class="row"><div>To Min-ji, Seoul<br><small>Over the Pacific. Lands Tuesday.</small></div><span class="pill on">Yours</span></div>
+        <div class="row"><div>To Mum, Halifax<br><small>Nearly there.</small></div><span class="pill on">Yours</span></div>
+      </div>
+    </div>
+    <div class="nav"><span>Desk</span><span class="on">Sky</span><span>Dovecote</span></div>
+  </div>
+  <figcaption><b>6. The sky (flight map)</b>Ink-line map, no satellite tiles. Your pigeons are solid, everyone else's are faint arcs.</figcaption>
+</figure>
+
+<!-- 7 Landed -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen center" style="gap:18px">
+      <div class="grow"></div>
+      <div class="date">A pigeon has landed</div>
+      <div class="env"><div class="wax">D</div></div>
+      <p>From Daniel, Lisbon.<br><span class="muted">Written 6 days ago. Flew 5,700 km.</span></p>
+      <div class="grow"></div>
+      <a class="btn fill">Break the seal</a>
+      <small>Or leave it for later. It will wait.</small>
+    </div>
+  </div>
+  <figcaption><b>7. A pigeon has landed</b>The arrival moment. Envelope, seal, distance, then one action. Opening is a choice.</figcaption>
+</figure>
+
+<!-- 8 Reading -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen" style="gap:10px">
+      <div class="row"><small>Back</small><span class="stamp">Written<br>5 Sept 2026<br>Lisbon</span></div>
+      <div class="paper lined grow" style="padding-top:8px">
+        <p style="line-height:26px">Dear Lacia,</p>
+        <p style="line-height:26px; margin-top:26px">You asked what the light is like here and I've been trying to answer honestly for a week. It's the colour of the inside of a peach at about six, and it makes everyone look like they've just been forgiven for something.</p>
+        <p style="line-height:26px; margin-top:26px">Come and see it.</p>
+        <p class="sig" style="margin-top:26px">Daniel</p>
+      </div>
+      <div class="row"><a class="btn">Keep</a><a class="btn fill grow">Write back</a></div>
+    </div>
+  </div>
+  <figcaption><b>8. Reading</b>Same paper as writing. A postmark, the letter, a signature in script. Reply is the primary action.</figcaption>
+</figure>
+
+<!-- 9 Dovecote -->
+<figure class="frame">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>◦◦◦</span></div>
+    <div class="screen">
+      <div class="row" style="align-items:flex-start"><div class="avatar">L</div><small>Edit</small></div>
+      <h2>Lacia</h2>
+      <p class="muted">Waterloo, Canada. Writes in English and a little French.</p>
+      <div class="rule"></div>
+      <div class="field">This week <b>Missing the sea.</b></div>
+      <div class="field">Likes letters about <b>cities, cooking, small mercies</b></div>
+      <div class="field">Letters from strangers <b>Welcome</b></div>
+      <div class="field">Address and phone <b>Hidden until you both agree</b></div>
+      <div class="rule"></div>
+      <div class="row"><span>Letters sent</span><b>23</b></div>
+      <div class="row"><span>Letters received</span><b>19</b></div>
+      <div class="row"><span>Waiting for future you</span><b>2</b></div>
+    </div>
+    <div class="nav"><span>Desk</span><span>Sky</span><span class="on">Dovecote</span></div>
+  </div>
+  <figcaption><b>9. Dovecote (profile)</b>What strangers see, phrased as what kind of letters you'd like. Private details say so plainly.</figcaption>
+</figure>
+
+</main>
+
+<script>
+  const board = document.getElementById('board');
+  document.querySelectorAll('.themes button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed','false'));
+      b.setAttribute('aria-pressed','true');
+      board.dataset.theme = b.dataset.t;
+    });
+  });
+</script>
+</body>
+</html>

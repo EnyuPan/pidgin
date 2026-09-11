@@ -1,8 +1,6 @@
 # Pigeon
 
-# Pigeon
-
-Pigeon delivers small, well-timed gestures to a partner who is far away. Consented signals your partner chooses to share (cycle phase, mood, calendar) trigger a scheduled note, photo, or voice memo that lands in their inbox at the right moment, without you having to remember.
+Pigeon brings back the letter. Write something that deserves more than a text, seal it as a PDF stamped with the date, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters are delivered through the channels people already use (email, WhatsApp, in-app inbox), and a live flight map shows every pigeon in transit.
 
 ## Team
 - [Name], [email] — role
@@ -18,7 +16,7 @@ Pigeon delivers small, well-timed gestures to a partner who is far away. Consent
 - Meeting minutes: `docs/minutes/`
 
 ## Tech stack
-Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Supabase · Ktor · Koog · Coroutines
+Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
 
 
 

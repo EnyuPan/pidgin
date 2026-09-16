@@ -1,6 +1,11 @@
 # Pigeon
 
-Pigeon brings back the letter. Write something that deserves more than a text, seal it as a PDF stamped with the date, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters are delivered through the channels people already use (email, WhatsApp, in-app inbox), and a live flight map shows every pigeon in transit.
+Pigeon brings back the letter. Write or speak something that deserves more than a text, seal it as a dated PDF, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters reach people through the channels they already use (email, in-app inbox), so the recipient never needs the app. A live flight map shows every pigeon in transit.
+
+## Product vision
+
+Messaging made saying things free, so nothing said means anything. Pigeon is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pigeon holding the recipient's address so the sender never needs to know it. See `docs/pigeon-physical-proposal.md`.
+
 
 ## Team
 - David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
@@ -18,6 +23,70 @@ Pigeon brings back the letter. Write something that deserves more than a text, s
 ## Tech stack
 Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
 
+## Team contract
+
+- **Meetings.** Team sync twice a week: [day/time] and [day/time], plus the Friday check-in. Minutes go in `docs/minutes/` the same day.
+- **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main`.
+- **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any doc affected is updated.
+- **Communication.** [Discord/Slack] for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
+- **Availability.** Each member lists exam dates and known absences in `docs/availability.md` by Week 3.
+- **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
+- **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs, and reviews, and is reviewed at each demo.
+
+## Documentation
+
+- [Project proposal (Markdown)](docs/pigeon-proposal.md) · [PDF](docs/pigeon-proposal.pdf)
+- [Wireframes](docs/pigeon-wireframes.html) (download and open locally) · [Screenshots](docs/wireframes/)
+- [Physical Pigeon vision](docs/pigeon-physical-proposal.md)
+- Meeting minutes: `docs/minutes/`
+
+## Milestones
+
+| Demo | Week | Features |
+|---|---|---|
+| Demo 1 | 2 | Proposal, wireframes, GitLab setup |
+| Demo 2 | 7 | Auth, compose with templates, date stamp, seal to PDF, schedule by duration or date, in-app inbox, email delivery end to end |
+| Demo 3 | 10 | Durable scheduler, pigeon-speed timing from geocoded distance, flight map, letters to future self, profiles and dovecote, contacts by phone, voice pigeon v1, desktop parity |
+| Demo 4 | 13 | Voice by email, dictation to draft (LLM), anonymous letters with safety controls, stationery, Lob print proof, release with installers |
+
+## Timeline
+
+```mermaid
+gantt
+    title Pigeon: CS 346 Fall 2026
+    dateFormat  YYYY-MM-DD
+    axisFormat  %b %d
+    section Milestones
+    Demo 1 Proposal        :milestone, 2026-09-18, 0d
+    Demo 2                 :milestone, 2026-10-23, 0d
+    Demo 3                 :milestone, 2026-11-13, 0d
+    Demo 4                 :milestone, 2026-12-04, 0d
+    section Disruptions
+    Reading week (verify)  :crit, 2026-10-10, 2026-10-18
+    section Sprint 1
+    Scaffold, CI, Supabase, server :2026-09-21, 2026-09-27
+    Auth, compose, templates       :2026-09-28, 2026-10-04
+    PDF render, seal, channels     :2026-10-05, 2026-10-09
+    Scheduler, inbox, desk, bugs   :2026-10-19, 2026-10-22
+    section Sprint 2
+    Geocoding, pigeon speed, map   :2026-10-26, 2026-11-01
+    Future self, profiles, contacts:2026-11-02, 2026-11-08
+    Voice v1, desktop parity       :2026-11-09, 2026-11-12
+    section Sprint 3
+    Voice by email, dictation      :2026-11-16, 2026-11-22
+    Anonymous letters, Lob proof   :2026-11-23, 2026-11-29
+    Stationery, polish, release    :2026-11-30, 2026-12-03
+```
+
+Reading week dates are marked to be verified against the registrar.
+
+## Tech stack
+
+Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
+
+## Releases
+
+Releases are tagged and linked here from Demo 2 onward.
 
 
 ## Getting started

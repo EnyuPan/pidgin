@@ -5,7 +5,7 @@ Pigeon brings back the letter. Write something that deserves more than a text, s
 ## Team
 - David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
 - Enyu Pan, e7pan@uwaterloo.ca — Dev.
-- [Name], [email] — role
+- Francesco Culmone, fculmone@uwaterloo.ca — role
 - [Name], [email] — role
 
 ## Team contract

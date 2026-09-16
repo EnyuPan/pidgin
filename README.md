@@ -3,8 +3,8 @@
 Pigeon brings back the letter. Write something that deserves more than a text, seal it as a PDF stamped with the date, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters are delivered through the channels people already use (email, WhatsApp, in-app inbox), and a live flight map shows every pigeon in transit.
 
 ## Team
-- [Name], [email] — role
-- [Name], [email] — role
+- David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
+- Enyu Pan, e7pan@uwaterloo.ca — Dev.
 - [Name], [email] — role
 - [Name], [email] — role
 

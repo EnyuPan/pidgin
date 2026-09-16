@@ -17,7 +17,7 @@ Messaging made saying things free, so nothing said means anything. Pigeon is the
 [Link or paste from the Form a Team step]
 
 ## Docs
-- [Project proposal](docs/pigeon-proposal.md)
+- [Project proposal](docs/Pidgin-proposal-v2.md)
 - Meeting minutes: `docs/minutes/`
 
 ## Tech stack
@@ -35,7 +35,7 @@ Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client
 
 ## Documentation
 
-- [Project proposal (Markdown)](docs/pigeon-proposal.md) · [PDF](docs/pigeon-proposal.pdf)
+- [Project proposal (Markdown)](docs/pigeon-proposal.pdf) · [PDF](docs/pigeon-proposal.pdf)
 - [Wireframes](docs/pigeon-wireframes.html) (download and open locally) · [Screenshots](docs/wireframes/)
 - [Physical Pigeon vision](docs/pigeon-physical-proposal.md)
 - Meeting minutes: `docs/minutes/`

@@ -17,6 +17,7 @@ Messaging made saying things free, so nothing said means anything. Pigeon is the
 [Link or paste from the Form a Team step]
 
 ## Docs
+- [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
 - [Project proposal](docs/Pidgin-proposal-v2.md)
 - Meeting minutes: `docs/minutes/`
 

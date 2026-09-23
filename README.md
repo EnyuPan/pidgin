@@ -44,24 +44,26 @@ gantt
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
     section Milestones
-    Demo 1 Proposal        :milestone, 2026-09-18, 0d
+    Demo 1 Proposal        :milestone, 2026-09-25, 0d
     Demo 2                 :milestone, 2026-10-23, 0d
     Demo 3                 :milestone, 2026-11-13, 0d
     Demo 4                 :milestone, 2026-12-04, 0d
     section Disruptions
     Reading week           :crit, 2026-10-10, 2026-10-18
     section Sprint 1
-    Scaffold, CI, Supabase, server :2026-09-21, 2026-09-27
-    Auth, compose, templates       :2026-09-28, 2026-10-04
-    PDF render, seal, channels     :2026-10-05, 2026-10-09
+        Scaffold, server :2026-09-21, 2026-09-27
+        Rudimentary UI (David)   :2026-09-21, 2026-10-23
+        Local and online storage with SQLite, Supabase :2026-09-21, 2026-10-02
+        Composition and templates (Enyu)      :2026-10-02, 2026-10-09
+        Profiles and authentications    :2026-10-09, 2026-10-23
     Scheduler, inbox, desk, bugs   :2026-10-19, 2026-10-22
     section Sprint 2
-    Geocoding, pigeon speed, map   :2026-10-26, 2026-11-01
-    Future self, profiles, contacts:2026-11-02, 2026-11-08
-    Voice v1, desktop parity       :2026-11-09, 2026-11-12
+    Geocoding, map (David)   :2026-10-26, 2026-11-01
+    Contacts, friend requests :2026-11-02, 2026-11-08
+    Voice v1 (David)       :2026-11-09, 2026-11-12
     section Sprint 3
-    Voice by email, dictation      :2026-11-16, 2026-11-22
     Anonymous letters, Lob proof   :2026-11-23, 2026-11-29
+    Contacts from external sources - loading from phone, etc. :2026-11-23, 2026-11-29
     Stationery, polish, release    :2026-11-30, 2026-12-03
 ```
 

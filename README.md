@@ -1,44 +1,31 @@
-# Pigeon
+# Pidgin
 
-Pigeon brings back the letter. Write or speak something that deserves more than a text, seal it as a dated PDF, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters reach people through the channels they already use (email, in-app inbox), so the recipient never needs the app. A live flight map shows every pigeon in transit.
+Pidgin brings back the letter. Write or speak something that deserves more than a text, seal it as a dated PDF, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters reach people through the channels they already use (email, in-app inbox), so the recipient never needs the app. A live flight map shows every pigeon in transit.
 
 ## Product vision
 
-Messaging made saying things free, so nothing said means anything. Pigeon is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pigeon holding the recipient's address so the sender never needs to know it. See `docs/pigeon-physical-proposal.md`.
-
+Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pidgin holding the recipient's address so the sender never needs to know it. See `docs/pigeon-physical-proposal.md`.
 
 ## Team
 - David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
 - Enyu Pan, e7pan@uwaterloo.ca — Dev.
-- Francesco Culmone, fculmone@uwaterloo.ca — role
-- [Name], [email] — role
+- Francesco Culmone, fculmone@uwaterloo.ca — Dev.
+- Priyanshi Ramani, pramani@uwaterloo.ca — role
 
-## Team contract
-[Link or paste from the Form a Team step]
-
-## Docs
+## Documentation links
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
-- Meeting minutes: `docs/minutes/`
 
 ## Tech stack
 Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
 
 ## Team contract
 
-- **Meetings.** Team sync twice a week: [day/time] and [day/time], plus the Friday check-in. Minutes go in `docs/minutes/` the same day.
-- **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main`.
+- **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main` except e.g. quick edits of the README.
 - **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any doc affected is updated.
 - **Communication.** [Discord/Slack] for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
 - **Availability.** Each member lists exam dates and known absences in `docs/availability.md` by Week 3.
 - **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
 - **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs, and reviews, and is reviewed at each demo.
-
-## Documentation
-
-- [Project proposal (Markdown)](docs/pigeon-proposal.pdf) · [PDF](docs/pigeon-proposal.pdf)
-- [Wireframes](docs/pigeon-wireframes.html) (download and open locally) · [Screenshots](docs/wireframes/)
-- [Physical Pigeon vision](docs/pigeon-physical-proposal.md)
-- Meeting minutes: `docs/minutes/`
 
 ## Milestones
 
@@ -53,7 +40,7 @@ Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client
 
 ```mermaid
 gantt
-    title Pigeon: CS 346 Fall 2026
+    title Pidgin: CS 346 Fall 2026
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
     section Milestones
@@ -62,7 +49,7 @@ gantt
     Demo 3                 :milestone, 2026-11-13, 0d
     Demo 4                 :milestone, 2026-12-04, 0d
     section Disruptions
-    Reading week (verify)  :crit, 2026-10-10, 2026-10-18
+    Reading week           :crit, 2026-10-10, 2026-10-18
     section Sprint 1
     Scaffold, CI, Supabase, server :2026-09-21, 2026-09-27
     Auth, compose, templates       :2026-09-28, 2026-10-04
@@ -77,16 +64,6 @@ gantt
     Anonymous letters, Lob proof   :2026-11-23, 2026-11-29
     Stationery, polish, release    :2026-11-30, 2026-12-03
 ```
-
-Reading week dates are marked to be verified against the registrar.
-
-## Tech stack
-
-Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
-
-## Releases
-
-Releases are tagged and linked here from Demo 2 onward.
 
 
 ## Getting started

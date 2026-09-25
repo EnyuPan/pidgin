@@ -51,9 +51,9 @@ gantt
     section Disruptions
     Reading week           :crit, 2026-10-10, 2026-10-18
     section Sprint 1
-        Scaffold, server :2026-09-21, 2026-09-27
+        Scaffold, server (Francesco) :2026-09-21, 2026-09-27
         Rudimentary UI (David)   :2026-09-21, 2026-10-23
-        Local and online storage with SQLite, Supabase :2026-09-21, 2026-10-02
+        Local and online storage with SQLite, Supabase (Francesco):2026-09-21, 2026-10-02
         Composition and templates (Enyu)      :2026-10-02, 2026-10-09
         Profiles and authentications    :2026-10-09, 2026-10-23
     Scheduler, inbox, desk, bugs   :2026-10-19, 2026-10-22

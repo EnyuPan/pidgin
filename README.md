@@ -10,7 +10,7 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 - David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
 - Enyu Pan, e7pan@uwaterloo.ca — Dev.
 - Francesco Culmone, fculmone@uwaterloo.ca — Dev.
-- Priyanshi Ramani, pramani@uwaterloo.ca — role
+- Priyanshi Ramani, pramani@uwaterloo.ca — Dev.
 
 ## Documentation links
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
@@ -55,16 +55,16 @@ gantt
         Rudimentary UI (David)   :2026-09-21, 2026-10-23
         Local and online storage with SQLite, Supabase (Francesco):2026-09-21, 2026-10-02
         Composition and templates (Enyu)      :2026-10-02, 2026-10-09
-        Profiles and authentications    :2026-10-09, 2026-10-23
+        Profiles and authentications (Priyanshi)   :2026-10-09, 2026-10-23
     Scheduler, inbox, desk, bugs   :2026-10-19, 2026-10-22
     section Sprint 2
     Geocoding, map (David)   :2026-10-26, 2026-11-01
-    Contacts, friend requests :2026-11-02, 2026-11-08
+    Contacts, friend requests (Priyanshi) :2026-11-02, 2026-11-08
     Voice v1 (David)       :2026-11-09, 2026-11-12
     section Sprint 3
     Anonymous letters, Lob proof   :2026-11-23, 2026-11-29
     Contacts from external sources - loading from phone, etc. :2026-11-23, 2026-11-29
-    Stationery, polish, release    :2026-11-30, 2026-12-03
+    Stationery, polish, release (Priyanshi)    :2026-11-30, 2026-12-03
 ```
 
 

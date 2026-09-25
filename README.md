@@ -10,7 +10,7 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 - David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
 - Enyu Pan, e7pan@uwaterloo.ca — Dev.
 - Francesco Culmone, fculmone@uwaterloo.ca — Dev.
-- Priyanshi Ramani, pramani@uwaterloo.ca — role
+- Priyanshi Ramani, pramani@uwaterloo.ca — PM.
 
 ## Documentation links
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)

@@ -19,6 +19,11 @@ You must adhere to this tech stack. This is a course requirement
 - SQLite and Room API for local data storage.
 - Supabase for online data storage.
 
+## Build and Test
+
+Use the project Gradle wrapper for all Gradle commands: `./gradlew` on macOS/Linux or
+`gradlew.bat` on Windows. Do not use a system-installed `gradle`.
+
 ## Architecture
 
 Follow the architecture documented in ARCHITECTURE.md

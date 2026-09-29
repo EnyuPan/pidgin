@@ -13,6 +13,8 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 - Priyanshi Ramani, pramani@uwaterloo.ca — Dev.
 
 ## Documentation links
+- [Kotlin formatting commands](docs/ci-cd.md#kotlin-formatting)
+- [CI checks and manual AI review setup](docs/ci-cd.md)
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
 
 ## Tech stack

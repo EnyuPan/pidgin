@@ -1,26 +1,105 @@
-# This is what I used to write this https://docs.gitlab.com/ci/quick_start/
-# so far all of this is just sample code I got from the quick start to figure
-# out how to do this
-build-job:
-  stage: build
-  script:
-    - echo "Hello, $GITLAB_USER_LOGIN!"
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
 
-test-job1:
-  stage: test
-  script:
-    - echo "This job tests something"
+stages:
+  - check
+  - review
 
-test-job2:
-  stage: test
-  script:
-    - echo "This job tests something, but takes more time than test-job1."
-    - echo "After the echo commands complete, it runs the sleep command for 20 seconds"
-    - echo "which simulates a test that runs 20 seconds longer than test-job1"
-    - sleep 20
+default:
+  image: eclipse-temurin:25-jdk
+  interruptible: true
+  cache:
+    key: "gradle-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .gradle/caches/
+      - .gradle/wrapper/
 
-deploy-prod:
-  stage: deploy
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+
+.android:
+  # Google's Linux SDK tools include x86-64 binaries (notably AAPT2).
+  image:
+    name: eclipse-temurin:25-jdk
+    docker:
+      platform: linux/amd64
+  before_script:
+    - bash ci/install-android-sdk.sh
+
+unit-tests:
+  extends: .android
+  stage: check
   script:
-    - echo "This job deploys something from the $CI_COMMIT_BRANCH branch."
-  environment: production
+    - ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+  artifacts:
+    when: always
+    reports:
+      junit: app/build/test-results/testDebugUnitTest/TEST-*.xml
+    paths:
+      - app/build/reports/tests/
+    expire_in: 1 week
+
+lint:
+  extends: .android
+  stage: check
+  script:
+    - ./gradlew :app:lintDebug --no-daemon --console=plain
+  artifacts:
+    when: always
+    paths:
+      - app/build/reports/lint-results-debug.*
+    expire_in: 1 week
+
+formatting:
+  extends: .android
+  stage: check
+  script:
+    - ./gradlew ktlintCheck --no-daemon --console=plain
+    - ./gradlew -p tools/ai-review ktlintCheck --no-daemon --console=plain
+  artifacts:
+    when: always
+    paths:
+      - build/reports/ktlint/
+      - app/build/reports/ktlint/
+      - tools/ai-review/build/reports/ktlint/
+    expire_in: 1 week
+
+reviewer-tests:
+  stage: check
+  rules:
+    - changes:
+        - tools/ai-review/**/*
+        - gradle/wrapper/**/*
+        - gradlew
+        - gradlew.bat
+        - .gitlab-ci.yml
+  script:
+    - ./gradlew -p tools/ai-review test --no-daemon --console=plain
+  artifacts:
+    when: always
+    reports:
+      junit: tools/ai-review/build/test-results/test/TEST-*.xml
+    expire_in: 1 week
+
+ai-review:
+  stage: review
+  needs: []
+  # A failed or unplayed review never blocks the pipeline.
+  allow_failure: true
+  interruptible: false
+  timeout: 10 minutes
+  resource_group: "ai-review-$CI_MERGE_REQUEST_IID"
+  environment:
+    name: ai-review
+    action: access
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_PROJECT_ID == $CI_PROJECT_ID'
+      when: manual
+    - when: never
+  script:
+    - ./gradlew -p tools/ai-review run --no-daemon --console=plain

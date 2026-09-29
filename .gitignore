@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+/tools/ai-review/build/
+/tools/ai-review/.kotlin/
+/.android-sdk/

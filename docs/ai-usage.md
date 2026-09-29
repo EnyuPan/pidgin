@@ -5,6 +5,10 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used Codex to create a draft AI-review smoke-test merge request with an unused
+  Kotlin delivery filter containing an intentional comparison bug, and document
+  the expected reviewer finding. This test branch is not intended to be merged.
+
 - Used Codex to configure ktlint and shared Kotlin formatting rules, add required
   formatting checks to GitLab CI, format existing Kotlin code, and document and
   validate the formatting workflow.

@@ -24,6 +24,13 @@ You must adhere to this tech stack. This is a course requirement
 Use the project Gradle wrapper for all Gradle commands: `./gradlew` on macOS/Linux or
 `gradlew.bat` on Windows. Do not use a system-installed `gradle`.
 
+## Kotlin formatting
+
+Follow `.editorconfig`. After Kotlin or Gradle Kotlin script changes, run
+`./gradlew ktlintCheck`; fix failures with `./gradlew ktlintFormat`, review edits,
+and recheck. For changes in `tools/ai-review`, add `-p tools/ai-review` to these
+commands. See [docs/ci-cd.md](docs/ci-cd.md#kotlin-formatting) for editor setup.
+
 ## Architecture
 
 Follow the architecture documented in ARCHITECTURE.md

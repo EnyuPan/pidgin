@@ -114,8 +114,6 @@ state changes may remain within the UI layer.
 
 ## 6. Project Structure
 
-## 6. Project Structure
-
 The Android application is organized by architectural responsibility:
 
 ```text
@@ -176,16 +174,42 @@ dependency lifetimes such as singletons, factories, and ViewModels.
 
 ## 9. Data Sources and Infrastructure
 
-### 9.1 Local Persistence
+Pidgin uses Supabase as its remote database and Ktor for network communication from the data layer.
+Room with SQLite is used for local persistence and caching.
 
-### 9.2 Remote Data
+Supabase remains the source of truth for shared application data, while SQLite may be used to
+provide faster local reads and reduce unnecessary network requests.
 
-### 9.3 Source of Truth and Synchronization
+## 10. Testing Strategy
 
-## 10. Backend and Scheduled Delivery
+Pidgin should test each architectural layer independently where practical.
 
-## 11. Testing Strategy
+Use cases and other domain logic should be covered with unit tests using kotlin-test and JUnit.
+ViewModels should be tested by providing fake or test implementations of their dependencies and
+verifying expected state changes. Repository implementations should be tested separately from the
+UI.
 
-## 12. Architectural Rules
+UI tests may be added for important Compose interactions and user flows where appropriate.
 
-## 13. Future Extensions
+## 11. Architectural Rules
+
+When adding or modifying features, developers should follow these rules:
+
+- UI components must not directly access Room, Ktor, Supabase, or repository implementations.
+- Business operations should pass through the domain layer using use cases.
+- Purely presentational state changes may remain within the UI layer.
+- Repository interfaces belong in the domain layer, while repository implementations belong in the
+  data layer.
+- ViewModels own screen-level application state and expose it to Compose.
+- Infrastructure-specific code should remain within the data layer.
+- Dependencies should be provided through Koin rather than manually constructed throughout the
+  application.
+- New abstractions should only be introduced when they solve a current architectural need.
+
+## 12. Future Extensions
+
+Potential future extensions include push notifications and external delivery channels such as
+email or third-party messaging services.
+
+These features are not part of the current core architecture and should only be incorporated when
+their requirements are defined.

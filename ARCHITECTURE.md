@@ -11,10 +11,6 @@ These layers separate presentation, business logic, and data access responsibili
 flow must be unidirectional from the ui down. The domain layer must be utilized and the ui should
 never directly call the data layer
 
-Because scheduled delivery must occur even when the senders android device is offline, the
-execution of the scheduled deliveries must be a responsibility of the backend and not the Android
-client.
-
 ## 2. Architectural Goals and Scope
 
 The architecture of Pidgin is indented to keep the application simple, maintainable and testable
@@ -36,6 +32,10 @@ Supabase is responsible primarily for remote data storage. Scheduled messages ar
 their intended delivery time, and the Android application requests only messages whose scheduled
 delivery time has passed. This allows messages to become available independently of whether the
 sender's device remains online, without requiring a continuously running backend server.
+
+The initial implementation filters for arrived messages when the Android application queries
+Supabase. When authenticated message access is implemented, Supabase Row Level Security should
+also prevent recipients from reading messages before their scheduled delivery time.
 
 For the current implementation, Pidgin will not use scheduled cron jobs or push notifications.
 If push notifications are introduced later, scheduled backend execution and a notification service

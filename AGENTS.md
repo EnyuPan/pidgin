@@ -3,7 +3,7 @@
 This is a school project for cs346 at uwaterloo. The project is called Pidgin and it's purpose
 is to be a messaging app that recreates the sentimentality of hand sending a letter since it does
 not send instantly, but rather is sent via a virtual "pigeon" that takes time to
-arrive to it's sender
+arrive at its recipient
 
 ## Tech Stack
 

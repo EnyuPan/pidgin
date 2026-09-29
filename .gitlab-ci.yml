@@ -71,6 +71,13 @@ formatting:
 
 reviewer-tests:
   stage: check
+  rules:
+    - changes:
+        - tools/ai-review/**/*
+        - gradle/wrapper/**/*
+        - gradlew
+        - gradlew.bat
+        - .gitlab-ci.yml
   script:
     - ./gradlew -p tools/ai-review test --no-daemon --console=plain
   artifacts:

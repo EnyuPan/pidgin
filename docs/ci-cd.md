@@ -2,9 +2,14 @@
 
 ## Required checks
 
-Pushes run `unit-tests`, `lint`, `formatting`, and `reviewer-tests`. Once a branch has an open
-merge request, its MR pipeline replaces the duplicate branch pipeline. All four
-jobs must succeed. Android Lint checks the app for Android correctness issues;
+Pushes run `unit-tests`, `lint`, and `formatting`. `reviewer-tests` runs only when
+files under `tools/ai-review/` or `gradle/wrapper/`, `gradlew`, `gradlew.bat`, or
+`.gitlab-ci.yml` change. Once a branch has an open merge request, its MR pipeline
+replaces the duplicate branch pipeline. All included check jobs must succeed.
+GitLab compares MR changes against the target branch and branch pushes against
+the previous commit; the first push to a new branch runs reviewer tests as well.
+See [GitLab's change rules](https://docs.gitlab.com/ci/yaml/#ruleschanges).
+Android Lint checks the app for Android correctness issues;
 it is not a Kotlin formatting checker. Tests currently run on the JVM; the
 `androidTest` emulator/device tests are not part of this pipeline.
 

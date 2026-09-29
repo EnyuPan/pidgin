@@ -17,11 +17,10 @@ The architecture of Pidgin is indented to keep the application simple, maintaina
 while enforcing a clear separation between presentation, business logic, and data access.
 
 There should be support for the applications current requirements without making abstractions for
-features that have not been committed to. Current scope includes scheduled messaging,
-backend supported-delivery, a map to show where the message would be if a pigeon were delivering
-it, and the AI functionality with koog as required by the course. External delivery integration
-such as whats app, email, or other third parties are considered possible future extensions
-rather than part of the core architecture.
+features that have not been committed to. Current scope includes scheduled messaging, a map to show
+where the message would be if a pigeon were delivering it, and the AI functionality with koog as
+required by the course. External delivery integration such as whats app, email, or other third
+parties are considered possible future extensions rather than part of the core architecture.
 
 ## 3. High-Level System Architecture
 
@@ -38,10 +37,10 @@ Supabase. When authenticated message access is implemented, Supabase Row Level S
 also prevent recipients from reading messages before their scheduled delivery time.
 
 For the current implementation, Pidgin will not use scheduled cron jobs or push notifications.
-If push notifications are introduced later, scheduled backend execution and a notification service
-such as Firebase Cloud Messaging may be added. Until then, the architecture remains intentionally
-simple, with Supabase providing remote persistence and application business logic remaining
-primarily within the Android domain layer.
+If push notifications are introduced later, a notification service such as Firebase Cloud Messaging
+may be added. Until then, the architecture remains intentionally simple, with Supabase providing
+remote persistence and application business logic remaining primarily within the Android domain
+layer.
 
 ## 4. Android Application Architecture
 

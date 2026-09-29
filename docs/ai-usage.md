@@ -5,9 +5,6 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
-- Used Codex to make reviewer tests conditional on reviewer, Gradle wrapper, or
-  GitLab CI configuration changes and update the CI documentation.
-
 - Used Codex to configure ktlint and shared Kotlin formatting rules, add required
   formatting checks to GitLab CI, format existing Kotlin code, and document and
   validate the formatting workflow.

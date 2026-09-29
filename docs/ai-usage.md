@@ -5,6 +5,9 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used ai to research and assist for how to write architecture.md. AI also reviewed my work and
+  helped make changes
+
 ## David
 
 ## Enyu

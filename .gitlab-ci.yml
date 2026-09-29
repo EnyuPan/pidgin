@@ -23,6 +23,11 @@ variables:
   ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
 
 .android:
+  # Google's Linux SDK tools include x86-64 binaries (notably AAPT2).
+  image:
+    name: eclipse-temurin:25-jdk
+    docker:
+      platform: linux/amd64
   before_script:
     - bash ci/install-android-sdk.sh
 

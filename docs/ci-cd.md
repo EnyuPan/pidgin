@@ -19,6 +19,12 @@ memory for Gradle (at least 4 GB recommended). No runner tags are assumed; add y
 school runner's tags to `default` if it does not accept untagged jobs.
 The JDK 25 image matches the app's Gradle daemon toolchain. Android SDK 37 and
 build tools 36.0.0 are installed for app checks. The independent reviewer uses JDK 17.
+Android jobs explicitly request a `linux/amd64` container because Google's Linux
+SDK tools include x86-64 binaries. This requires GitLab and GitLab Runner 16.7+
+with the Docker executor. An ARM64 Docker host must support AMD64 emulation;
+a native AMD64 runner is preferable for speed. Using an ARM64 container can make
+AAPT2 fail with `failed to open elf at /lib64/ld-linux-x86-64.so.2`, before unit
+tests or Android Lint can run. See [GitLab's image platform configuration](https://docs.gitlab.com/ci/yaml/#imagedocker).
 There is no deployment job because no deployment destination is configured.
 
 Reports appear in the pipeline's Tests tab and job artifacts. Run checks locally:

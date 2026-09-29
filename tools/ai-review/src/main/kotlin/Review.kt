@@ -133,7 +133,7 @@ suspend fun runReview() {
     check(requiredEnv("CI_MERGE_REQUEST_SOURCE_PROJECT_ID") == project) {
         "Fork reviews are disabled."
     }
-    check(requiredEnv("CI_MERGE_REQUEST_TARGET_PROJECT_ID") == project) {
+    check(requiredEnv("CI_MERGE_REQUEST_PROJECT_ID") == project) {
         "Fork reviews are disabled."
     }
     val iid = requiredEnv("CI_MERGE_REQUEST_IID").also { require(it.all(Char::isDigit)) }

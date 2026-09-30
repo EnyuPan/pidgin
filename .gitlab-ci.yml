@@ -60,33 +60,16 @@ formatting:
   stage: check
   script:
     - ./gradlew ktlintCheck --no-daemon --console=plain
-    - ./gradlew -p tools/ai-review ktlintCheck --no-daemon --console=plain
   artifacts:
     when: always
     paths:
       - build/reports/ktlint/
       - app/build/reports/ktlint/
-      - tools/ai-review/build/reports/ktlint/
-    expire_in: 1 week
-
-reviewer-tests:
-  stage: check
-  rules:
-    - changes:
-        - tools/ai-review/**/*
-        - gradle/wrapper/**/*
-        - gradlew
-        - gradlew.bat
-        - .gitlab-ci.yml
-  script:
-    - ./gradlew -p tools/ai-review test --no-daemon --console=plain
-  artifacts:
-    when: always
-    reports:
-      junit: tools/ai-review/build/test-results/test/TEST-*.xml
     expire_in: 1 week
 
 ai-review:
+  image: python:3.12-slim
+  cache: []
   stage: review
   needs: []
   # A failed or unplayed review never blocks the pipeline.
@@ -102,4 +85,4 @@ ai-review:
       when: manual
     - when: never
   script:
-    - ./gradlew -p tools/ai-review run --no-daemon --console=plain
+    - python tools/ai-review/review.py

@@ -5,14 +5,13 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used Codex to configure GitLab CI and build an optional AI merge request review
+  framework in Python using OpenRouter and the GitLab API, including review
+  prompts, safeguards, summary and inline comments, local tests, and documentation.
+
 - Used Codex to configure ktlint and shared Kotlin formatting rules, add required
   formatting checks to GitLab CI, format existing Kotlin code, and document and
   validate the formatting workflow.
-
-- Used Codex to replace the GitLab CI template with required unit tests and Android
-  Lint, and to implement an optional manual merge request reviewer using Kotlin,
-  Koog, Ktor, and OpenRouter. AI generated the pipeline, SDK setup script, reviewer,
-  reviewer tests, and setup documentation, and assisted with local validation.
 
 - Used ai to research and assist for how to write architecture.md. AI also reviewed my work and
   helped make changes

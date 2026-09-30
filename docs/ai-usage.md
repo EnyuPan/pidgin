@@ -5,6 +5,9 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used Codex to remove the reviewer test job from CI and update the workflow
+  documentation, keeping the reviewer tests available for local use.
+
 - Used Codex to replace the CI reviewer’s Kotlin/Koog build with a Python
   standard-library script calling OpenRouter and GitLab directly, port safeguards
   and tests, update CI/documentation, and prepare a separate smoke-test MR.

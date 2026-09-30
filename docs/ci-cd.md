@@ -3,7 +3,7 @@
 ## Required checks
 
 Pushes run `unit-tests`, `lint`, and `formatting`. `reviewer-tests` runs only when
-files under `tools/ai-review/` or `gradle/wrapper/`, `gradlew`, `gradlew.bat`, or
+files under `tools/ai-review/` or
 `.gitlab-ci.yml` change. Once a branch has an open merge request, its MR pipeline
 replaces the duplicate branch pipeline. All included check jobs must succeed.
 GitLab compares MR changes against the target branch and branch pushes against
@@ -23,7 +23,7 @@ internet access to Google, Maven Central, Gradle, GitLab, and OpenRouter, and en
 memory for Gradle (at least 4 GB recommended). No runner tags are assumed; add your
 school runner's tags to `default` if it does not accept untagged jobs.
 The JDK 25 image matches the app's Gradle daemon toolchain. Android SDK 37 and
-build tools 36.0.0 are installed for app checks. The independent reviewer uses JDK 17.
+build tools 36.0.0 are installed for app checks. The independent reviewer uses Python 3.12.
 Android jobs explicitly request a `linux/amd64` container because Google's Linux
 SDK tools include x86-64 binaries. This requires GitLab and GitLab Runner 16.7+
 with the Docker executor. An ARM64 Docker host must support AMD64 emulation;
@@ -32,13 +32,13 @@ AAPT2 fail with `failed to open elf at /lib64/ld-linux-x86-64.so.2`, before unit
 tests or Android Lint can run. See [GitLab's image platform configuration](https://docs.gitlab.com/ci/yaml/#imagedocker).
 There is no deployment job because no deployment destination is configured.
 
-Reports appear in the pipeline's Tests tab and job artifacts. Run checks locally:
+Android test reports appear in the pipeline’s Tests tab and job artifacts;
+reviewer test results appear in its job log. Run checks locally:
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug
-./gradlew -p tools/ai-review test
+python3 -m unittest discover -s tools/ai-review -v
 ./gradlew ktlintCheck
-./gradlew -p tools/ai-review ktlintCheck
 ```
 
 ## Kotlin formatting
@@ -55,10 +55,8 @@ To fix formatting before committing:
 
 ```sh
 ./gradlew ktlintFormat
-./gradlew -p tools/ai-review ktlintFormat
 ```
 
-The reviewer is a separate Gradle build, so it needs the second command.
 Review and commit the resulting formatting changes. CI runs `ktlintCheck`, which
 fails on violations without rewriting files. The plugin also attaches formatting
 checks to each project's Gradle `check` task. These are development tools and do
@@ -132,13 +130,14 @@ enabled. A teammate can reopen one to deliberately require follow-up.
 
 Each click sends the MR's diff and the root `AGENTS.md` and `ARCHITECTURE.md` at the
 reviewed source commit to OpenRouter and its selected provider. The prompt lives in
-`tools/ai-review/src/main/kotlin/Review.kt`. It focuses on correctness, security,
+`tools/ai-review/review.py`. It focuses on correctness, security,
 tests, course requirements, and architecture, and asks for a summary plus at most
-ten findings. The reviewer uses Koog for inference, Ktor for GitLab, and coroutines
-for asynchronous work. It has no shell/file tools available to the model.
+ten findings. The reviewer uses Python’s standard library to call OpenRouter and
+GitLab directly. It makes one model request with no agent loop or shell/file tools.
 
-The reviewer is a separate Gradle build under `tools/`; it does not become part of
-the Android app. The app's UI → domain → data operation flow is unchanged. Review
+The reviewer is a standalone Python script under `tools/`, running in a Python CI
+container with no installed packages. Course technology requirements apply to the
+application, not CI tooling. It does not become part of the Android app. The app's UI → domain → data operation flow is unchanged. Review
 criteria explain that UI calls domain use cases and data implements domain repository
 interfaces, so students can understand why a boundary violation matters.
 
@@ -169,4 +168,3 @@ interfaces, so students can understand why a boundary violation matters.
 - [GitLab discussions API and diff positions](https://docs.gitlab.com/api/discussions/)
 - [GitLab merge request diff versions](https://docs.gitlab.com/api/merge_requests/)
 - [OpenRouter API](https://openrouter.ai/docs/quickstart)
-- [Koog prompt executors](https://docs.koog.ai/prompts/prompt-executors/)

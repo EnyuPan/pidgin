@@ -5,6 +5,10 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used Codex to replace the CI reviewer’s Kotlin/Koog build with a Python
+  standard-library script calling OpenRouter and GitLab directly, port safeguards
+  and tests, update CI/documentation, and prepare a separate smoke-test MR.
+
 - Used Codex to configure ktlint and shared Kotlin formatting rules, add required
   formatting checks to GitLab CI, format existing Kotlin code, and document and
   validate the formatting workflow.

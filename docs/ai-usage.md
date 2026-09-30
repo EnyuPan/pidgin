@@ -5,10 +5,6 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
-- Used Codex to shorten the AI review prompt and enforce response limits, remove
-  duplicated summary findings and automatic inline-thread resolution, update
-  reviewer regression tests, and align review documentation.
-
 - Used Codex to configure GitLab CI and build an optional AI merge request review
   framework in Python using OpenRouter and the GitLab API, including review
   prompts, safeguards, summary and inline comments, local tests, and documentation.

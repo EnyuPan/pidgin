@@ -5,6 +5,10 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used Codex to create an isolated smoke-test MR for the concise AI reviewer,
+  reusing an intentionally incorrect arrival comparison and documenting the
+  expected summary and open inline comment behavior.
+
 - Used Codex to shorten the AI review prompt and enforce response limits, remove
   duplicated summary findings and automatic inline-thread resolution, update
   reviewer regression tests, and align review documentation.

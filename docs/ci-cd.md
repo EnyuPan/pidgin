@@ -121,15 +121,16 @@ pressing Play. Keep keys out of repository files and manual-job variable forms.
 
 The job never runs automatically, and does not exist in branch, scheduled, or
 standalone web pipelines. Leaving it unplayed, a model finding issues, or an API
-failure does not block a successful pipeline. Inline discussions are automatically
-resolved to keep AI feedback optional even with **All discussions must be resolved**
-enabled. A teammate can reopen one to deliberately require follow-up.
+failure does not block a successful pipeline. Inline discussions stay open for teammates
+to address and resolve. If **All discussions must be resolved** is enabled, these
+threads must be resolved before merging.
 
 Each click sends the MR's diff and the root `AGENTS.md` and `ARCHITECTURE.md` at the
 reviewed source commit to OpenRouter and its selected provider. The prompt lives in
 `tools/ai-review/review.py`. It focuses on correctness, security,
-tests, course requirements, and architecture, and asks for a summary plus at most
-ten findings. The reviewer uses Python’s standard library to call OpenRouter and
+meaningful tests, and existing architecture boundaries. It prefers zero to three
+findings, with a hard maximum of five. Summaries and finding bodies are each limited
+to 600 characters; architecture explanations appear only for actual boundary mistakes. The reviewer uses Python’s standard library to call OpenRouter and
 GitLab directly. It makes one model request with no agent loop or shell/file tools.
 
 The reviewer is a standalone Python script under `tools/`, running in a Python CI
@@ -147,11 +148,11 @@ interfaces, so students can understand why a boundary violation matters.
   in part. Binary contents and unchanged source files are not supplied.
 - The pipeline must match the latest open MR source commit. If the MR changes while
   inference runs, no comments are posted; use its new pipeline.
-- The summary includes all findings. Inline comments are attached only to verified
-  added/deleted lines, including renamed files. Invalid locations remain in the
-  summary. If inline posting fails, the summary is preserved and the optional job
-  fails. A failed resolve attempts to delete that inline note; if GitLab is unavailable
-  during cleanup, manually resolve any remaining thread.
+- The MR summary contains only a short assessment and the number of inline comments
+  successfully posted. Finding details appear only inline, on verified added/deleted
+  lines, including renamed files. Invalid locations fail before posting any comments.
+  Inline comments are posted before the summary so its count reflects successful posts.
+  If posting fails, the optional job fails and any comments already posted remain open.
 - Jobs for the same MR are serialized. Clicking Retry intentionally produces a fresh
   review and additional comments; there is no automatic paid retry.
 - Logs omit model output and API response details to avoid exposing secrets. For a

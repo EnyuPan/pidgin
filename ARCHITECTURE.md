@@ -2,11 +2,17 @@
 
 ## 1. Overview
 
-Pidgin is an Android application for composing messages that are delivered at a
-later scheduled time instead of being delivered like an instant message service. This
-essentially mimics a pigeon carrying a message.
+Pidgin is an application for composing messages that are delivered at a later scheduled time
+instead of being delivered like an instant message service. This essentially mimics a pigeon
+carrying a message.
 
-The Android application follows a layered architecture consisting of UI, domain, and data layers.
+Pidgin runs on **Android, iOS and desktop (Windows, macOS, Linux)** from one Kotlin
+Multiplatform codebase. This meets the CS 346 advanced requirement "Multi-Platform Codebase:
+target multiple platforms using Kotlin Multiplatform with a shared codebase", using only the
+course's mandatory technologies, all of which are multiplatform: Compose Multiplatform, Ktor,
+Room, Koog, coroutines and Supabase (through Ktor).
+
+The application follows a layered architecture consisting of UI, domain, and data layers.
 These layers separate presentation, business logic, and data access responsibilities. The call
 flow must be unidirectional from the ui down. The domain layer must be utilized and the ui should
 never directly call the data layer
@@ -22,34 +28,56 @@ where the message would be if a pigeon were delivering it, and the AI functional
 required by the course. External delivery integration such as whats app, email, or other third
 parties are considered possible future extensions rather than part of the core architecture.
 
+As much code as possible is shared between platforms. Platform-specific code is limited to what
+genuinely differs: app entry points, where files are stored, and platform conventions such as the
+desktop menu bar.
+
 ## 3. High-Level System Architecture
 
-Pidgin consists of an Android application and a Supabase backend. The Android application
-communicates with Supabase using the Ktor client for network requests.
+Pidgin consists of client apps for Android, iOS and desktop and a Supabase backend. The clients
+communicate with Supabase using the Ktor client for network requests.
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        A[Android app]
+        I[iOS app]
+        D[Desktop app]
+    end
+    S[shared module<br/>UI, domain, data]
+    A --> S
+    I --> S
+    D --> S
+    S -->|Ktor| SB[(Supabase)]
+    S --> R[(Room / SQLite<br/>on each device)]
+```
 
 Supabase is responsible primarily for remote data storage. Scheduled messages are stored with
-their intended delivery time, and the Android application requests only messages whose scheduled
-delivery time has passed. This allows messages to become available independently of whether the
-sender's device remains online, without requiring a continuously running backend server.
+their intended delivery time, and the apps request only messages whose scheduled delivery time has
+passed. This allows messages to become available independently of whether the sender's device
+remains online, without requiring a continuously running backend server.
 
-The initial implementation filters for arrived messages when the Android application queries
-Supabase. When authenticated message access is implemented, Supabase Row Level Security should
-also prevent recipients from reading messages before their scheduled delivery time.
+The initial implementation filters for arrived messages when the app queries Supabase, and a
+development Row Level Security policy also stops anyone reading a message before its scheduled
+delivery time (see [docs/supabase.md](docs/supabase.md)). When authenticated message access is
+implemented, Row Level Security should additionally restrict each message to its sender and
+recipient.
 
 For the current implementation, Pidgin will not use scheduled cron jobs or push notifications.
 If push notifications are introduced later, a notification service such as Firebase Cloud Messaging
 may be added. Until then, the architecture remains intentionally simple, with Supabase providing
-remote persistence and application business logic remaining primarily within the Android domain
+remote persistence and application business logic remaining primarily within the shared domain
 layer.
 
-## 4. Android Application Architecture
+## 4. Application Architecture
 
-Pidgin's Android client is organized into three layers: UI, domain, and data. Each layer has a
-distinct responsibility and should contain only code relevant to that responsibility.
+The client is organized into three layers: UI, domain, and data. Each layer has a distinct
+responsibility and should contain only code relevant to that responsibility. All three layers live
+in the shared module's common code, so they are written once for every platform.
 
 ### 4.1 UI Layer
 
-- Compose screens
+- Compose Multiplatform screens
 - ViewModels
 - UI state
 - User events
@@ -62,7 +90,7 @@ distinct responsibility and should contain only code relevant to that responsibi
 - Use cases
 - Domain models
 - Repository interfaces
-- Independent of Android UI and infrastructure
+- Independent of UI, infrastructure and platform: plain Kotlin only
 - Defines what operations the application supports
 
 ### 4.3 Data Layer
@@ -76,9 +104,9 @@ distinct responsibility and should contain only code relevant to that responsibi
 
 ## 5. Dependency and Data Flow
 
-The Android application follows a one-directional dependency structure. The UI layer depends on
-the domain layer, while the data layer implements interfaces defined by the domain layer. The
-domain layer does not depend on either the UI or data layers.
+The application follows a one-directional dependency structure. The UI layer depends on the domain
+layer, while the data layer implements interfaces defined by the domain layer. The domain layer
+does not depend on either the UI or data layers.
 
 ```mermaid
 flowchart BT
@@ -113,25 +141,34 @@ state changes may remain within the UI layer.
 
 ## 6. Project Structure
 
-The Android application is organized by architectural responsibility:
+The project has one shared module and a thin app module per platform:
 
 ```text
-pidgin/
-├── ui/
-│   ├── screens/
-│   └── viewmodel/
-│
-├── domain/
-│   ├── model/
-│   ├── repository/
-│   └── usecase/
-│
-├── data/
-│   ├── repository/
-│   ├── local/
-│   └── remote/
-│
-└── di/
+pigeon/
+├── shared/                     Kotlin Multiplatform library: almost all of Pidgin
+│   └── src/
+│       ├── commonMain/         Code for every platform
+│       │   ├── kotlin/.../pidgin/
+│       │   │   ├── ui/
+│       │   │   │   ├── screens/
+│       │   │   │   └── viewmodel/
+│       │   │   ├── domain/
+│       │   │   │   ├── model/
+│       │   │   │   ├── repository/
+│       │   │   │   └── usecase/
+│       │   │   ├── data/
+│       │   │   │   ├── repository/
+│       │   │   │   ├── local/
+│       │   │   │   └── remote/
+│       │   │   └── di/
+│       │   └── composeResources/   Fonts and other shared resources
+│       ├── commonTest/         Tests, run on every platform
+│       ├── androidMain/        Android-only pieces (database location, HTTP engine)
+│       ├── iosMain/            iOS-only pieces and the iOS entry point
+│       └── jvmMain/            Desktop-only pieces
+├── androidApp/                 Android app: Application + MainActivity
+├── desktopApp/                 Desktop app: window, menu bar, keyboard shortcuts
+└── iosApp/                     Xcode project that hosts the shared UI
 ```
 
 - `ui/` contains Compose screens, ViewModels, and other presentation-related code.
@@ -147,6 +184,23 @@ pidgin/
 The structure may grow as features are added, but new code should remain within the layer
 responsible for its behaviour.
 
+### 6.1 Platform-Specific Code
+
+Kotlin Multiplatform's `expect`/`actual` mechanism lets common code declare something that each
+platform provides. Pidgin uses it only for:
+
+- **Where the database file lives** and **which Ktor engine to use**: `di/PlatformModule.kt`
+  declares an `expect` Koin module; `androidMain`, `iosMain` and `jvmMain` each provide the
+  `actual` one.
+- **Room's generated database constructor**, which Room creates for each platform.
+
+App entry points are platform code by nature: `MainActivity` on Android, `MainViewController` on
+iOS, and `main()` on desktop. Each one starts Koin and shows the shared `PidginApp()` composable.
+
+Platform conventions required by the course are handled at this edge. The desktop app adds a menu
+bar, keyboard shortcuts and a resizable window, and sends menu actions into the shared UI as
+`AppCommand`s. On mobile, system back navigation is handled by Compose Navigation.
+
 ## 7. State Management
 
 Screen-level application state is owned by the ViewModel and exposed to Compose as observable UI
@@ -160,6 +214,9 @@ composables.
 Small, temporary presentation state that is local to a composable, such as whether a menu is
 expanded, may remain within the UI component.
 
+ViewModels use JetBrains' multiplatform builds of the AndroidX Lifecycle and Navigation libraries,
+so the same ViewModel code runs on every platform.
+
 ## 8. Dependency Injection
 
 Pidgin uses Koin for dependency injection. Dependencies are provided to classes through their
@@ -167,6 +224,7 @@ constructors rather than being created directly inside ViewModels, use cases, or
 
 Koin is responsible for constructing and connecting application components such as repository
 implementations, use cases, ViewModels, networking clients, and local persistence dependencies.
+The modules are shared; each platform adds only its `platformModule` (section 6.1).
 
 Custom Koin scopes will not be used unless a clear need arises. The project should prefer simple
 dependency lifetimes such as singletons, factories, and ViewModels.
@@ -174,19 +232,27 @@ dependency lifetimes such as singletons, factories, and ViewModels.
 ## 9. Data Sources and Infrastructure
 
 Pidgin uses Supabase as its remote database and Ktor for network communication from the data layer.
-Room with SQLite is used for local persistence and caching.
+Room with SQLite is used for local persistence and caching. Room 3 is multiplatform; the app uses
+the bundled SQLite driver so the database behaves the same on every platform.
 
 Supabase remains the source of truth for shared application data, while SQLite may be used to
 provide faster local reads and reduce unnecessary network requests.
+
+Time is read through an injected `AppClock` rather than the system clock, so business rules that
+depend on "now" (such as when a letter lands) can be tested.
 
 ## 10. Testing Strategy
 
 Pidgin should test each architectural layer independently where practical.
 
-Use cases and other domain logic should be covered with unit tests using kotlin-test and JUnit.
-ViewModels should be tested by providing fake or test implementations of their dependencies and
-verifying expected state changes. Repository implementations should be tested separately from the
-UI.
+Tests live in `shared/src/commonTest`, so the same tests check every platform. Use cases and other
+domain logic should be covered with unit tests using kotlin-test. ViewModels should be tested by
+providing fake or test implementations of their dependencies and verifying expected state changes.
+Repository implementations should be tested separately from the UI, using fake DAOs and Ktor's
+mock engine.
+
+CI runs the tests on the JVM (`./gradlew :shared:jvmTest`). iOS tests need macOS and are run
+locally by teammates with Macs.
 
 UI tests may be added for important Compose interactions and user flows where appropriate.
 
@@ -204,6 +270,9 @@ When adding or modifying features, developers should follow these rules:
 - Dependencies should be provided through Koin rather than manually constructed throughout the
   application.
 - New abstractions should only be introduced when they solve a current architectural need.
+- Code goes in `commonMain` unless it truly cannot; platform source sets hold only what differs.
+- Common code must not use Java- or Android-only APIs (such as `java.time` or `android.*`); use
+  multiplatform libraries such as kotlinx-datetime instead.
 
 ## 12. Future Extensions
 

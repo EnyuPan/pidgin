@@ -13,13 +13,16 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 - Priyanshi Ramani, pramani@uwaterloo.ca — Dev.
 
 ## Documentation links
+- [Running Pidgin locally (desktop, Android emulator, iOS)](docs/running-locally.md)
+- [How the app is put together](docs/app-structure.md)
+- [Supabase setup](docs/supabase.md)
 - [Kotlin formatting commands](docs/ci-cd.md#kotlin-formatting)
 - [CI checks and manual AI review setup](docs/ci-cd.md)
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
 - [Meeting minutes](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Meeting-Minutes)
 
 ## Tech stack
-Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
+Kotlin Multiplatform (Android, iOS, desktop) · Compose Multiplatform · Coroutines · Ktor client · Room 3 + SQLite · Supabase · Koin · Koog. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Team contract
 

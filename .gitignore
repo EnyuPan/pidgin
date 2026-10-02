@@ -19,3 +19,11 @@ local.properties
 
 # Python CI tooling
 __pycache__/
+
+# Kotlin Multiplatform build output in every module
+build/
+.kotlin/
+
+# Xcode
+iosApp/**/xcuserdata/
+*.xcworkspace/xcuserdata/

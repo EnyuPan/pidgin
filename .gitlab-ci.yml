@@ -35,24 +35,25 @@ unit-tests:
   extends: .android
   stage: check
   script:
-    - ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+    # Shared tests run on the JVM here; iOS tests need macOS and are run locally.
+    - ./gradlew :shared:jvmTest :shared:compileCommonMainKotlinMetadata :desktopApp:jar --no-daemon --console=plain
   artifacts:
     when: always
     reports:
-      junit: app/build/test-results/testDebugUnitTest/TEST-*.xml
+      junit: shared/build/test-results/jvmTest/TEST-*.xml
     paths:
-      - app/build/reports/tests/
+      - shared/build/reports/tests/
     expire_in: 1 week
 
 lint:
   extends: .android
   stage: check
   script:
-    - ./gradlew :app:lintDebug --no-daemon --console=plain
+    - ./gradlew :androidApp:lintDebug --no-daemon --console=plain
   artifacts:
     when: always
     paths:
-      - app/build/reports/lint-results-debug.*
+      - androidApp/build/reports/lint-results-debug.*
     expire_in: 1 week
 
 formatting:
@@ -64,7 +65,7 @@ formatting:
     when: always
     paths:
       - build/reports/ktlint/
-      - app/build/reports/ktlint/
+      - "*/build/reports/ktlint/"
     expire_in: 1 week
 
 ai-review:

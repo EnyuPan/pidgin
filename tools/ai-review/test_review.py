@@ -30,9 +30,12 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(review.parse_review('```json\n' + json.dumps(value) + '\n```'), value)
         finding = {'path': 'a.kt', 'side': 'new', 'line': 1, 'body': 'bug'}
         self.assertEqual(review.parse_review(json.dumps({**value, 'findings': [finding]}))['findings'], [finding])
+        boundary = {'summary': 'x' * 600, 'findings': [{**finding, 'body': 'x' * 600}] * 5}
+        self.assertEqual(review.parse_review(json.dumps(boundary)), boundary)
         invalid = ['not JSON', '[]', json.dumps({**value, 'summary': ''}),
-                   json.dumps({**value, 'findings': [finding] * 11})]
-        for changes in ({'side': 'both'}, {'line': 0}, {'line': True}, {'path': ''}, {'body': ''}):
+                   json.dumps({**value, 'summary': 'x' * 601}),
+                   json.dumps({**value, 'findings': [finding] * 6})]
+        for changes in ({'side': 'both'}, {'line': 0}, {'line': True}, {'path': ''}, {'body': ''}, {'body': 'x' * 601}):
             invalid.append(json.dumps({**value, 'findings': [{**finding, **changes}]}))
         for raw in invalid:
             with self.subTest(raw=raw), self.assertRaises((ValueError, review.ReviewError)):
@@ -89,15 +92,13 @@ class PipelineTests(unittest.TestCase):
         self.result = {'summary': 'Issue found', 'findings': [self.finding]}
         self.posts = []
         self.mr_reads = 0
-        self.stale = self.resolve_fails = False
+        self.stale = False
 
     def request(self, url, headers, method='GET', body=None, timeout=60):
         if method != 'GET':
             self.posts.append((url, method, body))
             if method == 'POST' and url.endswith('/discussions'):
                 return {'id': 'd', 'notes': [{'id': 7}]}
-            if method == 'PUT' and self.resolve_fails:
-                raise review.ReviewError('Resolve failed.')
             return None
         if '/repository/files/' in url:
             return {'content': base64.b64encode(b'context').decode()}
@@ -114,19 +115,46 @@ class PipelineTests(unittest.TestCase):
              patch.object(review, 'openrouter_review', return_value=self.result):
             review.run_review()
 
-    def test_posts_summary_and_resolves_valid_inline(self):
+    def test_posts_concise_summary_and_leaves_inline_open(self):
         self.run_pipeline()
-        self.assertEqual([p[1] for p in self.posts], ['POST', 'POST', 'PUT'])
-        position = self.posts[1][2]['position']
+        self.assertEqual([p[1] for p in self.posts], ['POST', 'POST'])
+        self.assertTrue(self.posts[0][0].endswith('/discussions'))
+        position = self.posts[0][2]['position']
         self.assertEqual(position['new_line'], 1)
         self.assertEqual(position['head_sha'], self.head)
-        self.assertEqual(self.posts[2][2], {'resolved': True})
+        summary = self.posts[1][2]['body']
+        self.assertIn(self.result['summary'], summary)
+        self.assertIn('1 inline review comment(s) added below.', summary)
+        self.assertNotIn(self.finding['body'], summary)
+        self.assertNotIn('a.kt', summary)
+        self.assertNotIn('advisory', summary)
+        self.assertNotIn('resolved', summary)
+        self.assertIn(self.finding['body'], self.posts[0][2]['body'])
 
-    def test_invalid_anchor_stays_in_summary(self):
-        self.result['findings'] = [{**self.finding, 'line': 10}]
+    def test_no_findings_posts_only_summary(self):
+        self.result['findings'] = []
         self.run_pipeline()
         self.assertEqual(len(self.posts), 1)
-        self.assertIn('a.kt:10', self.posts[0][2]['body'])
+        self.assertTrue(self.posts[0][0].endswith('/notes'))
+        self.assertNotIn('inline review comment', self.posts[0][2]['body'])
+
+    def test_invalid_anchor_rejected_before_posting(self):
+        self.result['findings'].append({**self.finding, 'line': 10})
+        with self.assertRaises(review.ReviewError):
+            self.run_pipeline()
+        self.assertEqual(self.posts, [])
+
+    def test_failed_inline_post_does_not_claim_success(self):
+        original = self.request
+
+        def fail_inline(url, headers, method='GET', body=None, timeout=60):
+            if method == 'POST' and url.endswith('/discussions'):
+                raise review.ReviewError('Posting failed.')
+            return original(url, headers, method, body, timeout)
+
+        with patch.object(self, 'request', side_effect=fail_inline), self.assertRaises(review.ReviewError):
+            self.run_pipeline()
+        self.assertEqual(self.posts, [])
 
     def test_stale_or_incomplete_reviews_never_post(self):
         for kind in ('stale', 'collapsed', 'too_large', 'version'):
@@ -142,13 +170,6 @@ class PipelineTests(unittest.TestCase):
                     self.run_pipeline()
                 self.assertEqual(self.posts, [])
                 self.version = version
-
-    def test_failed_resolution_deletes_inline_note(self):
-        self.resolve_fails = True
-        with self.assertRaises(review.ReviewError):
-            self.run_pipeline()
-        self.assertEqual(self.posts[-1][1], 'DELETE')
-        self.assertTrue(self.posts[-1][0].endswith('/discussions/d/notes/7'))
 
     def test_fork_and_non_mr_pipeline_rejected_before_network(self):
         for changes in ({'CI_PIPELINE_SOURCE': 'push'}, {'CI_MERGE_REQUEST_SOURCE_PROJECT_ID': '9'}):

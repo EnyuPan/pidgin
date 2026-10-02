@@ -143,6 +143,14 @@ compose.resources {
 }
 
 // Generated code is not ours to format.
-ktlint {
-    filter { exclude { it.file.path.contains("${File.separator}build${File.separator}") } }
+// KSP registers Room's generated code as part of every source set, which made ktlint wait
+// for a full compile (all platforms) before checking anything: slow, and heavy enough to
+// fail CI runners. Point each ktlint task at only our own files in src/<sourceSet>/.
+tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask>().configureEach {
+    val sourceSetName = name
+        .removePrefix("runKtlintCheckOver")
+        .removePrefix("runKtlintFormatOver")
+        .removeSuffix("SourceSet")
+        .replaceFirstChar { it.lowercase() }
+    setSource(fileTree("src/$sourceSetName") { include("**/*.kt", "**/*.kts") })
 }

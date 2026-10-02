@@ -16,6 +16,7 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 - [Kotlin formatting commands](docs/ci-cd.md#kotlin-formatting)
 - [CI checks and manual AI review setup](docs/ci-cd.md)
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
+- [Meeting minutes](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Meeting-Minutes)
 
 ## Tech stack
 Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap

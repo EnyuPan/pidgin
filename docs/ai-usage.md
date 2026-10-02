@@ -18,6 +18,21 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to research the CS 346 requirements and scaffold the MVP following
+  ARCHITECTURE.md: the Vellum/Midnight Compose theme and bundled fonts from the wireframes,
+  all nine wireframe screens plus profile setup, navigation, ViewModels, domain models and
+  use cases (pigeon-speed flight planning, sealing, desk/sky/dovecote), Room 3 storage,
+  a Ktor Supabase data source with offline retry, Koin modules, unit tests with fakes, and
+  docs (`docs/app-structure.md`, `docs/supabase.md`). Also updated library versions and
+  helped set up my GitLab runner.
+
+- Used Claude Code to convert the app to Kotlin Multiplatform (Android, iOS, desktop):
+  `shared`/`androidApp`/`desktopApp`/`iosApp` modules, multiplatform replacements for
+  Android/Java APIs, per-platform database and HTTP setup, desktop menu bar and shortcuts,
+  updated ARCHITECTURE.md, CI and docs (`docs/running-locally.md`), and set up a local
+  Android emulator. It also found and fixed a navigation bug where a double "back" left a
+  blank screen.
+
 ## Enyu
 
 ## Priyanshi

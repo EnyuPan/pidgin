@@ -23,4 +23,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Pidgin"
-include(":app")
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+include(":shared")
+include(":androidApp")
+include(":desktopApp")

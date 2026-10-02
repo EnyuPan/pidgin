@@ -7,8 +7,8 @@ merge request, its MR pipeline replaces the duplicate branch pipeline. All
 included check jobs must succeed. Reviewer tests are available locally and do
 not run in CI.
 Android Lint checks the app for Android correctness issues;
-it is not a Kotlin formatting checker. Tests currently run on the JVM; the
-`androidTest` emulator/device tests are not part of this pipeline.
+it is not a Kotlin formatting checker. Shared tests run on the JVM (`:shared:jvmTest`); iOS
+tests need macOS, and the `androidTest` emulator/device tests are not part of this pipeline.
 
 A Maintainer must enable **Settings → Merge requests → Merge checks → Pipelines
 must succeed**. Leave **Skipped pipelines are considered successful** disabled.
@@ -33,7 +33,7 @@ Android test reports appear in the pipeline’s Tests tab and job artifacts;
 reviewer tests can be run locally. Run checks locally:
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew :shared:jvmTest :androidApp:lintDebug
 python3 -m unittest discover -s tools/ai-review -v
 ./gradlew ktlintCheck
 ```

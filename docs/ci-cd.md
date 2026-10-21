@@ -23,6 +23,14 @@ Run the same checks locally:
 bash ci/ktlint.sh
 ```
 
+## MacBook runner routing
+
+Pipelines triggered by `fculmone` use the dedicated `macbook` runner through a
+job rules in `ci/macbook.yml`. Other users keep the existing untagged
+runner selection. This uses the user who triggers the pipeline, not the commit
+author. The MacBook must be awake with Docker and GitLab Runner running; jobs
+wait if it is offline, with no automatic fallback to the Windows runners.
+
 ## Kotlin formatting
 
 The small `ci/ktlint.sh` script downloads a pinned ktlint JAR into `.tools/` and

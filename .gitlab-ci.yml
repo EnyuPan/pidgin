@@ -1,3 +1,6 @@
+include:
+  - local: ci/macbook.yml
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -20,6 +23,8 @@ default:
     - apt-get update -qq && apt-get install -y --no-install-recommends curl unzip
 
 build-and-test:
+  rules:
+    - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
   script:
     - ./kotlin build
@@ -33,6 +38,8 @@ build-and-test:
     expire_in: 1 week
 
 formatting:
+  rules:
+    - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
   script:
     - bash ci/ktlint.sh
@@ -52,7 +59,7 @@ ai-review:
     name: ai-review
     action: access
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_PROJECT_ID == $CI_PROJECT_ID'
+    - if: '$GITLAB_USER_LOGIN != "fculmone" && $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_PROJECT_ID == $CI_PROJECT_ID'
       when: manual
     - when: never
   script:

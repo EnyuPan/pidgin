@@ -1,0 +1,21 @@
+# Job rules can use the triggering user; include rules cannot.
+.macbook:
+  tags:
+    - macbook
+
+build-and-test-macbook:
+  extends: [build-and-test, .macbook]
+  rules:
+    - if: '$GITLAB_USER_LOGIN == "fculmone"'
+
+formatting-macbook:
+  extends: [formatting, .macbook]
+  rules:
+    - if: '$GITLAB_USER_LOGIN == "fculmone"'
+
+ai-review-macbook:
+  extends: [ai-review, .macbook]
+  rules:
+    - if: '$GITLAB_USER_LOGIN == "fculmone" && $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_PROJECT_ID == $CI_PROJECT_ID'
+      when: manual
+    - when: never

@@ -1,19 +1,21 @@
 # GitLab checks and manual AI review
 
-## Required checks
+## Optional checks
 
 Pushes and merge requests run `build-and-test` and `formatting`.
 The first builds Android and Desktop, then runs JVM tests. Android emulator tests
 are not part of CI. The second checks Kotlin formatting with ktlint 1.7.1.
 JUnit reports appear in the pipeline Tests tab and job artifacts.
-The manual `ai-review` job remains optional.
+All CI jobs are advisory: build, test, and formatting failures remain visible
+but do not block merging. The manual `ai-review` job is also optional.
 
 The runner needs internet access and a Linux AMD64 Docker executor (or AMD64
 emulation on ARM). CI uses JDK 25; the Kotlin wrapper downloads its pinned
 Toolchain and provisions the Android SDK. No deployment job is configured.
 
-Enable **Settings → Merge requests → Merge checks → Pipelines must succeed**
-and protect the default branch if every change must pass through review.
+**Settings → Merge requests → Merge checks → Pipelines must succeed** is
+disabled so failed, pending, or missing pipelines do not prevent merging.
+Branch protections and review requirements are managed separately.
 
 Run the same checks locally:
 

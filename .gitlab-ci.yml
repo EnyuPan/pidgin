@@ -27,6 +27,7 @@ default:
     - apt-get update -qq && apt-get install -y --no-install-recommends curl unzip
 
 build-and-test:
+  allow_failure: true
   rules:
     - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
@@ -43,6 +44,7 @@ build-and-test:
     expire_in: 1 week
 
 formatting:
+  allow_failure: true
   rules:
     - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check

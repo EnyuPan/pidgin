@@ -11,6 +11,16 @@ These layers separate presentation, business logic, and data access responsibili
 flow must be unidirectional from the ui down. The domain layer must be utilized and the ui should
 never directly call the data layer
 
+### Current starter project
+
+The fresh Kotlin Toolchain scaffold has Android and Desktop entry points in
+`androidApp/` and `desktopApp/`, with shared Compose code in `shared/`.
+The layers below describe how features should be implemented as the app grows;
+the starter does not yet implement messaging, persistence, or dependency injection.
+Shared UI, domain, and data code should follow the same boundaries inside `shared/src/`.
+Platform-specific implementations belong in the corresponding `src@android/` or
+`src@jvm/` folders. Separate platform modules do not replace the architectural layers.
+
 ## 2. Architectural Goals and Scope
 
 The architecture of Pidgin is indented to keep the application simple, maintainable and testable

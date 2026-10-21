@@ -21,15 +21,19 @@ You must adhere to this tech stack. This is a course requirement
 
 ## Build and Test
 
-Use the project Gradle wrapper for all Gradle commands: `./gradlew` on macOS/Linux or
-`gradlew.bat` on Windows. Do not use a system-installed `gradle`.
+Use the project Kotlin Toolchain wrapper: `./kotlin` on macOS/Linux or
+`kotlin.bat` on Windows. It downloads the pinned toolchain automatically.
+
+- Build: `./kotlin build`
+- JVM tests: `./kotlin test -p jvm`
+- Run Android: `./kotlin run -m androidApp`
+- Run Desktop: `./kotlin run -m desktopApp`
 
 ## Kotlin formatting
 
-Follow `.editorconfig`. After Kotlin or Gradle Kotlin script changes, run
-`./gradlew ktlintCheck`; fix failures with `./gradlew ktlintFormat`, review edits,
-and recheck. For changes in `tools/ai-review`, add `-p tools/ai-review` to these
-commands. See [docs/ci-cd.md](docs/ci-cd.md#kotlin-formatting) for editor setup.
+Follow `.editorconfig`. After Kotlin changes, run `bash ci/ktlint.sh`.
+Fix failures with `bash ci/ktlint.sh --format`, review edits, and recheck.
+The script requires Java 17+ and curl. See [docs/ci-cd.md](docs/ci-cd.md).
 
 ## Architecture
 

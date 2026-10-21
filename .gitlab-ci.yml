@@ -10,65 +10,36 @@ stages:
   - review
 
 default:
-  image: eclipse-temurin:25-jdk
-  interruptible: true
-  cache:
-    key: "gradle-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .gradle/caches/
-      - .gradle/wrapper/
-
-variables:
-  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
-
-.android:
-  # Google's Linux SDK tools include x86-64 binaries (notably AAPT2).
+  # Android's Linux build tools require x86-64.
   image:
     name: eclipse-temurin:25-jdk
     docker:
       platform: linux/amd64
+  interruptible: true
   before_script:
-    - bash ci/install-android-sdk.sh
+    - apt-get update -qq && apt-get install -y --no-install-recommends curl unzip
 
-unit-tests:
-  extends: .android
+build-and-test:
   stage: check
   script:
-    - ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+    - ./kotlin build
+    - ./kotlin test -p jvm
   artifacts:
     when: always
     reports:
-      junit: app/build/test-results/testDebugUnitTest/TEST-*.xml
+      junit: build/reports/**/TEST-*.xml
     paths:
-      - app/build/reports/tests/
-    expire_in: 1 week
-
-lint:
-  extends: .android
-  stage: check
-  script:
-    - ./gradlew :app:lintDebug --no-daemon --console=plain
-  artifacts:
-    when: always
-    paths:
-      - app/build/reports/lint-results-debug.*
+      - build/reports/
     expire_in: 1 week
 
 formatting:
-  extends: .android
   stage: check
   script:
-    - ./gradlew ktlintCheck --no-daemon --console=plain
-  artifacts:
-    when: always
-    paths:
-      - build/reports/ktlint/
-      - app/build/reports/ktlint/
-    expire_in: 1 week
+    - bash ci/ktlint.sh
 
 ai-review:
   image: python:3.12-slim
+  before_script: []
   cache: []
   stage: review
   needs: []

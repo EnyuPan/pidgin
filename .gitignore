@@ -1,21 +1,16 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Build output and local tools
+/build/
+.tools/
+.gradle/
+.android-sdk/
 local.properties
-/tools/ai-review/build/
-/tools/ai-review/.kotlin/
-/.android-sdk/
 
-# Python CI tooling
+# Editors and OS files
+.idea/
+*.iml
+.DS_Store
 __pycache__/
+
+# JVM crash reports
+hs_err_pid*.log
+replay_pid*.log

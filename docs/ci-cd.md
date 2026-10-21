@@ -25,11 +25,30 @@ bash ci/ktlint.sh
 
 ## MacBook runner routing
 
-Pipelines triggered by `fculmone` use the dedicated `macbook` runner through a
+Pipelines triggered by `fculmone` use the dedicated `macbook` runner through
 job rules in `ci/macbook.yml`. Other users keep the existing untagged
 runner selection. This uses the user who triggers the pipeline, not the commit
 author. The MacBook must be awake with Docker and GitLab Runner running; jobs
 wait if it is offline, with no automatic fallback to the Windows runners.
+
+MacBook build and formatting jobs use the local image
+`pidgin-ci-macbook:0.13.0-ktlint1.7.1-v1` with `pull_policy: never`. It contains
+curl, unzip, Kotlin CLI 0.13.0 and its runtime, and ktlint 1.7.1, so jobs do not
+install these again. To rebuild it after changing the wrapper or tooling:
+
+```sh
+docker build --platform linux/amd64 -f ci/Dockerfile.macbook \
+  -t pidgin-ci-macbook:0.13.0-ktlint1.7.1-v1 .
+```
+
+The MacBook runner's local `config.toml` mounts named Docker volumes
+`pidgin-macbook-kotlin-cache:/root/.cache`,
+`pidgin-macbook-maven-cache:/root/.m2`, and
+`pidgin-macbook-gradle-cache:/root/.gradle`, alongside `/cache`.
+Docker initializes the first cache volume with the image's preloaded toolchain.
+Android SDK and project dependencies download once as needed and persist even
+when a job fails. New versions still require downloads; deleting these volumes
+clears the caches. The optional Python review job retains its own image.
 
 ## Kotlin formatting
 

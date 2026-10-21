@@ -3,13 +3,24 @@
   tags:
     - macbook
 
+.macbook-build:
+  extends: .macbook
+  image:
+    name: pidgin-ci-macbook:0.13.0-ktlint1.7.1-v1
+    pull_policy: never
+    docker:
+      platform: linux/amd64
+  before_script:
+    - mkdir -p .tools
+    - cp /opt/pidgin-tools/ktlint-1.7.1.jar .tools/
+
 build-and-test-macbook:
-  extends: [build-and-test, .macbook]
+  extends: [build-and-test, .macbook-build]
   rules:
     - if: '$GITLAB_USER_LOGIN == "fculmone"'
 
 formatting-macbook:
-  extends: [formatting, .macbook]
+  extends: [formatting, .macbook-build]
   rules:
     - if: '$GITLAB_USER_LOGIN == "fculmone"'
 

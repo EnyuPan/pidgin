@@ -12,6 +12,9 @@ stages:
   - check
   - review
 
+variables:
+  ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+
 default:
   # Android's Linux build tools require x86-64.
   image:
@@ -28,6 +31,7 @@ build-and-test:
     - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
   script:
+    - bash ci/accept-android-license.sh
     - ./kotlin build
     - ./kotlin test -p jvm
   artifacts:

@@ -50,6 +50,11 @@ Android SDK and project dependencies download once as needed and persist even
 when a job fails. New versions still require downloads; deleting these volumes
 clears the caches. The optional Python review job retains its own image.
 
+Build jobs run `ci/accept-android-license.sh` before the Kotlin build to record
+the authorized Android SDK license acceptance. `ANDROID_HOME` points to
+`.android-sdk` for ordinary runners and `/root/.cache/pidgin/android-sdk` on the
+MacBook, so its installed SDK and licenses persist in the existing cache volume.
+
 ## Kotlin formatting
 
 The small `ci/ktlint.sh` script downloads a pinned ktlint JAR into `.tools/` and

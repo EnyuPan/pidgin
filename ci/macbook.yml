@@ -5,6 +5,8 @@
 
 .macbook-build:
   extends: .macbook
+  variables:
+    ANDROID_HOME: /root/.cache/pidgin/android-sdk
   image:
     name: pidgin-ci-macbook:0.13.0-ktlint1.7.1-v1
     pull_policy: never

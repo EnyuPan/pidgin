@@ -15,7 +15,8 @@ stages:
 default:
   # Android's Linux build tools require x86-64.
   image:
-    name: eclipse-temurin:25-jdk
+    # Noble's tar works under AMD64 emulation on Apple Silicon.
+    name: eclipse-temurin:25-jdk-noble
     docker:
       platform: linux/amd64
   interruptible: true

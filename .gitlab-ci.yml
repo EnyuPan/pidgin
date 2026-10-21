@@ -10,6 +10,7 @@ workflow:
 
 stages:
   - check
+  - android
   - review
 
 variables:
@@ -32,8 +33,7 @@ build-and-test:
     - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
   script:
-    - bash ci/accept-android-license.sh
-    - ./kotlin build
+    - ./kotlin build -p jvm
     - ./kotlin test -p jvm
   artifacts:
     when: always
@@ -50,6 +50,35 @@ formatting:
   stage: check
   script:
     - bash ci/ktlint.sh
+
+.android-build-rules:
+  rules:
+    - changes:
+        - androidApp/**/*
+        - shared/src/**/*
+        - shared/src@android/**/*
+        - shared/test/**/*
+        - shared/test@android/**/*
+        - shared/composeResources/**/*
+        - "**/module.yaml"
+        - project.yaml
+        - libs.versions.toml
+        - kotlin
+        - kotlin.bat
+        - .gitlab-ci.yml
+        - ci/**/*
+    - when: manual
+
+android-build:
+  allow_failure: true
+  stage: android
+  rules:
+    - if: '$GITLAB_USER_LOGIN == "fculmone"'
+      when: never
+    - !reference [.android-build-rules, rules]
+  script:
+    - bash ci/accept-android-license.sh
+    - ./kotlin build -m androidApp
 
 ai-review:
   image: python:3.12-slim

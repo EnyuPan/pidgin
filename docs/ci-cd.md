@@ -3,8 +3,15 @@
 ## Optional checks
 
 Pushes and merge requests run `build-and-test` and `formatting`.
-The first builds Android and Desktop, then runs JVM tests. Android emulator tests
-are not part of CI. The second checks Kotlin formatting with ktlint 1.7.1.
+The first builds JVM code and runs JVM tests, without building Android. The
+second checks Kotlin formatting with ktlint 1.7.1. After these checks,
+`android-build` runs automatically when Android code, shared Android/common
+code or resources, module configuration, dependencies, wrappers, or CI files
+change. Otherwise it appears as an optional manual job: press Play before
+merging when an Android build is useful. Android emulator tests are not part of CI.
+MacBook jobs have the same names with a `-macbook` suffix.
+For MR pipelines, change detection covers the full diff against the target
+branch; Android checks continue to run while that diff includes matching files.
 JUnit reports appear in the pipeline Tests tab and job artifacts.
 All CI jobs are advisory: build, test, and formatting failures remain visible
 but do not block merging. The manual `ai-review` job is also optional.
@@ -20,9 +27,11 @@ Branch protections and review requirements are managed separately.
 Run the same checks locally:
 
 ```sh
-./kotlin build
+./kotlin build -p jvm
 ./kotlin test -p jvm
 bash ci/ktlint.sh
+# Android check when needed:
+./kotlin build -m androidApp
 ```
 
 ## MacBook runner routing
@@ -55,7 +64,7 @@ Its `[runners.docker]` settings use `pull_policy = "if-not-present"` and
 `allowed_pull_policies = ["always", "if-not-present", "never"]` so jobs can
 use the local image and reuse already downloaded helper images.
 
-Build jobs run `ci/accept-android-license.sh` before the Kotlin build to record
+Android build jobs run `ci/accept-android-license.sh` before the Kotlin build to record
 the authorized Android SDK license acceptance. `ANDROID_HOME` points to
 `.android-sdk` for ordinary runners and `/root/.cache/pidgin/android-sdk` on the
 MacBook, so its installed SDK and licenses persist in the existing cache volume.

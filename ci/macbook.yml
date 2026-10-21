@@ -26,6 +26,13 @@ formatting-macbook:
   rules:
     - if: '$GITLAB_USER_LOGIN == "fculmone"'
 
+android-build-macbook:
+  extends: [android-build, .macbook-build]
+  rules:
+    - if: '$GITLAB_USER_LOGIN != "fculmone"'
+      when: never
+    - !reference [.android-build-rules, rules]
+
 ai-review-macbook:
   extends: [ai-review, .macbook]
   rules:

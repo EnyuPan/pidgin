@@ -49,6 +49,9 @@ Docker initializes the first cache volume with the image's preloaded toolchain.
 Android SDK and project dependencies download once as needed and persist even
 when a job fails. New versions still require downloads; deleting these volumes
 clears the caches. The optional Python review job retains its own image.
+Its `[runners.docker]` settings use `pull_policy = "if-not-present"` and
+`allowed_pull_policies = ["always", "if-not-present", "never"]` so jobs can
+use the local image and reuse already downloaded helper images.
 
 Build jobs run `ci/accept-android-license.sh` before the Kotlin build to record
 the authorized Android SDK license acceptance. `ANDROID_HOME` points to

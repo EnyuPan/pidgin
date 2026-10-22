@@ -1,0 +1,15 @@
+FROM eclipse-temurin:25-jdk-noble
+
+RUN apt-get update -qq \
+    && apt-get install -y --no-install-recommends curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY kotlin /opt/pidgin-bootstrap/kotlin
+RUN chmod +x /opt/pidgin-bootstrap/kotlin \
+    && cd /opt/pidgin-bootstrap \
+    && ./kotlin --version
+
+RUN mkdir -p /opt/pidgin-tools \
+    && curl --fail --location --retry 3 \
+    https://repo.maven.apache.org/maven2/com/pinterest/ktlint/ktlint-cli/1.7.1/ktlint-cli-1.7.1-all.jar \
+    --output /opt/pidgin-tools/ktlint-1.7.1.jar

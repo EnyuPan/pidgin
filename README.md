@@ -75,42 +75,32 @@ gantt
 
 ## Getting started
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Pidgin uses Kotlin Toolchain with Compose Multiplatform for Android and Desktop.
+The wrapper downloads the pinned toolchain on first use; a global installation is
+not required. Internet access is needed to download the toolchain and dependencies.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://git.uwaterloo.ca/dhuliu/pigeon.git
-git branch -M main
-git push -uf origin main
+```sh
+./kotlin build
+./kotlin test -p jvm
+./kotlin run -m desktopApp
+./kotlin run -m androidApp
 ```
 
-## Integrate with your tools
+On Windows, use `kotlin.bat` instead of `./kotlin`. Running the Android app requires
+an emulator or connected device. Kotlin Toolchain provisions the Android SDK.
+For IDE support, install the Kotlin Toolchain and Kotlin Multiplatform plugins
+in a compatible IntelliJ IDEA or Android Studio version.
 
-* [Set up project integrations](https://git.uwaterloo.ca/dhuliu/pigeon/-/settings/integrations)
+- `androidApp/` contains the Android entry point and resources.
+- `desktopApp/` contains the Desktop entry point.
+- `shared/` contains shared Compose UI and platform code.
+- `project.yaml` lists modules; each module has a `module.yaml` configuration.
+- `libs.versions.toml` lists dependency versions.
 
-## Collaborate with your team
+This is a fresh starter app. Product features and the required Ktor, Koog, Room,
+and Supabase integrations will be added as course work progresses. Follow
+[ARCHITECTURE.md](ARCHITECTURE.md) when adding them: screens and ViewModels call
+domain use cases, and data implementations provide storage and networking through
+domain repository interfaces.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
+See [CI and formatting instructions](docs/ci-cd.md) for shared checks.

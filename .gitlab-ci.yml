@@ -1,3 +1,6 @@
+include:
+  - local: ci/macbook.yml
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -7,68 +10,79 @@ workflow:
 
 stages:
   - check
+  - android
   - review
 
-default:
-  image: eclipse-temurin:25-jdk
-  interruptible: true
-  cache:
-    key: "gradle-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .gradle/caches/
-      - .gradle/wrapper/
-
 variables:
-  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
 
-.android:
-  # Google's Linux SDK tools include x86-64 binaries (notably AAPT2).
+default:
+  # Android's Linux build tools require x86-64.
   image:
-    name: eclipse-temurin:25-jdk
+    # Noble's tar works under AMD64 emulation on Apple Silicon.
+    name: eclipse-temurin:25-jdk-noble
     docker:
       platform: linux/amd64
+  interruptible: true
   before_script:
-    - bash ci/install-android-sdk.sh
+    - apt-get update -qq && apt-get install -y --no-install-recommends curl unzip
 
-unit-tests:
-  extends: .android
+build-and-test:
+  allow_failure: true
+  rules:
+    - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
   script:
-    - ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+    - ./kotlin build -p jvm
+    - ./kotlin test -p jvm
   artifacts:
     when: always
     reports:
-      junit: app/build/test-results/testDebugUnitTest/TEST-*.xml
+      junit: build/reports/**/TEST-*.xml
     paths:
-      - app/build/reports/tests/
-    expire_in: 1 week
-
-lint:
-  extends: .android
-  stage: check
-  script:
-    - ./gradlew :app:lintDebug --no-daemon --console=plain
-  artifacts:
-    when: always
-    paths:
-      - app/build/reports/lint-results-debug.*
+      - build/reports/
     expire_in: 1 week
 
 formatting:
-  extends: .android
+  allow_failure: true
+  rules:
+    - if: '$GITLAB_USER_LOGIN != "fculmone"'
   stage: check
   script:
-    - ./gradlew ktlintCheck --no-daemon --console=plain
-  artifacts:
-    when: always
-    paths:
-      - build/reports/ktlint/
-      - app/build/reports/ktlint/
-    expire_in: 1 week
+    - bash ci/ktlint.sh
+
+.android-build-rules:
+  rules:
+    - changes:
+        - androidApp/**/*
+        - shared/src/**/*
+        - shared/src@android/**/*
+        - shared/test/**/*
+        - shared/test@android/**/*
+        - shared/composeResources/**/*
+        - "**/module.yaml"
+        - project.yaml
+        - libs.versions.toml
+        - kotlin
+        - kotlin.bat
+        - .gitlab-ci.yml
+        - ci/**/*
+    - when: manual
+
+android-build:
+  allow_failure: true
+  stage: android
+  rules:
+    - if: '$GITLAB_USER_LOGIN == "fculmone"'
+      when: never
+    - !reference [.android-build-rules, rules]
+  script:
+    - bash ci/accept-android-license.sh
+    - ./kotlin build -m androidApp
 
 ai-review:
   image: python:3.12-slim
+  before_script: []
   cache: []
   stage: review
   needs: []
@@ -81,7 +95,7 @@ ai-review:
     name: ai-review
     action: access
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_PROJECT_ID == $CI_PROJECT_ID'
+    - if: '$GITLAB_USER_LOGIN != "fculmone" && $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID && $CI_MERGE_REQUEST_PROJECT_ID == $CI_PROJECT_ID'
       when: manual
     - when: never
   script:

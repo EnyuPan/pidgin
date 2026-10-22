@@ -5,6 +5,9 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used ai to help setup kotlin toolchain. I needed assistance making sure that the cmd line
+  init tools did not overwrite our readme and I used it to give me the commands to run
+
 - Used Codex to configure GitLab CI and build an optional AI merge request review
   framework in Python using OpenRouter and the GitLab API, including review
   prompts, safeguards, summary and inline comments, local tests, and documentation.

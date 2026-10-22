@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ReviewTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-09-30T00:13:24.021Z" hostname="eduroam-campus-10-36-163-205.campus-dynamic.uwaterloo.ca" time="0.275">
+  <properties/>
+  <testcase name="parses a fenced review with no findings" classname="ReviewTest" time="0.041"/>
+  <testcase name="new and deleted files support zero length hunks" classname="ReviewTest" time="0.003"/>
+  <testcase name="neutralizes mentions and quick actions in generated comments" classname="ReviewTest" time="0.003"/>
+  <testcase name="rejects malformed model output before posting any comments" classname="ReviewTest" time="0.002"/>
+  <testcase name="parses a finding" classname="ReviewTest" time="0.0"/>
+  <testcase name="context lines never produce inline anchors" classname="ReviewTest" time="0.0"/>
+  <testcase name="binary and metadata only diffs do not produce anchors" classname="ReviewTest" time="0.0"/>
+  <testcase name="review agent finishes a text response within its iteration budget" classname="ReviewTest" time="0.223"/>
+  <testcase name="anchors track added and deleted lines across hunks and renamed paths" classname="ReviewTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+]]></system-err>
+</testsuite>

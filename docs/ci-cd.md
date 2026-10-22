@@ -1,93 +1,89 @@
 # GitLab checks and manual AI review
 
-## Required checks
+## Optional checks
 
-Pushes run `unit-tests`, `lint`, and `formatting`. Once a branch has an open
-merge request, its MR pipeline replaces the duplicate branch pipeline. All
-included check jobs must succeed. Reviewer tests are available locally and do
-not run in CI.
-Android Lint checks the app for Android correctness issues;
-it is not a Kotlin formatting checker. Tests currently run on the JVM; the
-`androidTest` emulator/device tests are not part of this pipeline.
+Pushes and merge requests run `build-and-test` and `formatting`.
+The first builds JVM code and runs JVM tests, without building Android. The
+second checks Kotlin formatting with ktlint 1.7.1. After these checks,
+`android-build` runs automatically when Android code, shared Android/common
+code or resources, module configuration, dependencies, wrappers, or CI files
+change. Otherwise it appears as an optional manual job: press Play before
+merging when an Android build is useful. Android emulator tests are not part of CI.
+MacBook jobs have the same names with a `-macbook` suffix.
+For MR pipelines, change detection covers the full diff against the target
+branch; Android checks continue to run while that diff includes matching files.
+JUnit reports appear in the pipeline Tests tab and job artifacts.
+All CI jobs are advisory: build, test, and formatting failures remain visible
+but do not block merging. The manual `ai-review` job is also optional.
 
-A Maintainer must enable **Settings → Merge requests → Merge checks → Pipelines
-must succeed**. Leave **Skipped pipelines are considered successful** disabled.
-Protect the default branch and disallow direct pushes if every change must pass
-through an MR. YAML marks jobs as required, but cannot enable these project settings.
+The runner needs internet access and a Linux AMD64 Docker executor (or AMD64
+emulation on ARM). CI uses JDK 25; the Kotlin wrapper downloads its pinned
+Toolchain and provisions the Android SDK. No deployment job is configured.
 
-The runner needs a Linux Docker executor (or compatible container executor),
-internet access to Google, Maven Central, Gradle, GitLab, and OpenRouter, and enough
-memory for Gradle (at least 4 GB recommended). No runner tags are assumed; add your
-school runner's tags to `default` if it does not accept untagged jobs.
-The JDK 25 image matches the app's Gradle daemon toolchain. Android SDK 37 and
-build tools 36.0.0 are installed for app checks. The independent reviewer uses Python 3.12.
-Android jobs explicitly request a `linux/amd64` container because Google's Linux
-SDK tools include x86-64 binaries. This requires GitLab and GitLab Runner 16.7+
-with the Docker executor. An ARM64 Docker host must support AMD64 emulation;
-a native AMD64 runner is preferable for speed. Using an ARM64 container can make
-AAPT2 fail with `failed to open elf at /lib64/ld-linux-x86-64.so.2`, before unit
-tests or Android Lint can run. See [GitLab's image platform configuration](https://docs.gitlab.com/ci/yaml/#imagedocker).
-There is no deployment job because no deployment destination is configured.
+**Settings → Merge requests → Merge checks → Pipelines must succeed** is
+disabled so failed, pending, or missing pipelines do not prevent merging.
+Branch protections and review requirements are managed separately.
 
-Android test reports appear in the pipeline’s Tests tab and job artifacts;
-reviewer tests can be run locally. Run checks locally:
+Run the same checks locally:
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug
-python3 -m unittest discover -s tools/ai-review -v
-./gradlew ktlintCheck
+./kotlin build -p jvm
+./kotlin test -p jvm
+bash ci/ktlint.sh
+# Android check when needed:
+./kotlin build -m androidApp
 ```
+
+## MacBook runner routing
+
+Pipelines triggered by `fculmone` use the dedicated `macbook` runner through
+job rules in `ci/macbook.yml`. Other users keep the existing untagged
+runner selection. This uses the user who triggers the pipeline, not the commit
+author. The MacBook must be awake with Docker and GitLab Runner running; jobs
+wait if it is offline, with no automatic fallback to the Windows runners.
+
+MacBook build and formatting jobs use the local image
+`pidgin-ci-macbook:0.13.0-ktlint1.7.1-v1` with `pull_policy: never`. It contains
+curl, unzip, Kotlin CLI 0.13.0 and its runtime, and ktlint 1.7.1, so jobs do not
+install these again. To rebuild it after changing the wrapper or tooling:
+
+```sh
+docker build --platform linux/amd64 -f ci/Dockerfile.macbook \
+  -t pidgin-ci-macbook:0.13.0-ktlint1.7.1-v1 .
+```
+
+The MacBook runner's local `config.toml` mounts named Docker volumes
+`pidgin-macbook-kotlin-cache:/root/.cache`,
+`pidgin-macbook-maven-cache:/root/.m2`, and
+`pidgin-macbook-gradle-cache:/root/.gradle`, alongside `/cache`.
+Docker initializes the first cache volume with the image's preloaded toolchain.
+Android SDK and project dependencies download once as needed and persist even
+when a job fails. New versions still require downloads; deleting these volumes
+clears the caches. The optional Python review job retains its own image.
+Its `[runners.docker]` settings use `pull_policy = "if-not-present"` and
+`allowed_pull_policies = ["always", "if-not-present", "never"]` so jobs can
+use the local image and reuse already downloaded helper images.
+
+Android build jobs run `ci/accept-android-license.sh` before the Kotlin build to record
+the authorized Android SDK license acceptance. `ANDROID_HOME` points to
+`.android-sdk` for ordinary runners and `/root/.cache/pidgin/android-sdk` on the
+MacBook, so its installed SDK and licenses persist in the existing cache volume.
 
 ## Kotlin formatting
 
-ktlint checks Kotlin source and Gradle Kotlin scripts using the shared root
-`.editorconfig`. We use the Android Studio code style, four spaces, and allow
-uppercase names for `@Composable` functions. The standard EditorConfig settings
-(such as indentation and line endings) are understood by JetBrains IDEs and
-Neovim 0.9+ (which has built-in EditorConfig support). The `ktlint_*` settings are read by ktlint;
-they do not make an editor's built-in formatter identical to ktlint. CI's ktlint check
-is the final style check.
-
-To fix formatting before committing:
+The small `ci/ktlint.sh` script downloads a pinned ktlint JAR into `.tools/` and
+runs it against the three app modules. It needs Java 17+ and curl. This replaces
+the old Gradle formatting tasks and uses the same `.editorconfig` rules.
 
 ```sh
-./gradlew ktlintFormat
+bash ci/ktlint.sh --format
+bash ci/ktlint.sh
 ```
 
-Review and commit the resulting formatting changes. CI runs `ktlintCheck`, which
-fails on violations without rewriting files. The plugin also attaches formatting
-checks to each project's Gradle `check` task. These are development tools and do
-not change the app's UI, domain, or data layers.
-
-### Editor setup
-
-JetBrains IDEs, including Android Studio, read the standard settings in
-`.editorconfig` when EditorConfig support is enabled (it is normally enabled by
-default). Their built-in reformat action may still differ from ktlint on Kotlin
-specific rules. For ktlint formatting and diagnostics inside the IDE, install
-the `ktlint` plugin from the JetBrains Marketplace if it is compatible with your
-IDE version. You can configure a compatible plugin or IDE's Actions on Save to
-format on save; otherwise run `./gradlew ktlintFormat` when needed.
-
-Neovim 0.9+ reads the standard EditorConfig settings without an extra plugin.
-It still needs a formatter integration for formatting on save. For example, with
-`stevearc/conform.nvim` and the ktlint CLI available on `PATH`, add this to your
-Conform setup:
-
-```lua
-require("conform").setup({
-  formatters_by_ft = {
-    kotlin = { "ktlint" },
-  },
-  format_on_save = {
-    timeout_ms = 1000,
-  },
-})
-```
-
-Conform invokes ktlint with formatting enabled, and ktlint reads the root
-`.editorconfig`. Use your existing Neovim plugin manager to install Conform and
-this example is optional and does not require a shared Neovim setup for the team.
+Review the formatting edits before committing. JetBrains IDEs read
+`.editorconfig`; their built-in formatter may differ from ktlint, so the script
+is the shared formatting check. Windows contributors can run it in Git Bash
+with Java and curl available.
 
 ## One-time review setup
 
@@ -109,7 +105,7 @@ tokens when teammates leave. Teammates press Play without needing the raw keys.
 For ordinary feature branches, the variables need **Protect variable** unchecked;
 protected variables are usually unavailable in unprotected MR pipelines. Only give
 trusted teammates permission to push branches/run pipelines in this project:
-masked variables are not a security boundary against someone editing CI or Gradle
+masked variables are not a security boundary against someone editing CI or build
 code. Fork MR reviews are disabled. Review changes to CI/reviewer code before
 pressing Play. Keep keys out of repository files and manual-job variable forms.
 

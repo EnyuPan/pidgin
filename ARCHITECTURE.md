@@ -13,10 +13,10 @@ never directly call the data layer
 
 ### Current starter project
 
-The fresh Kotlin Toolchain scaffold has Android and Desktop entry points in
-`androidApp/` and `desktopApp/`, with shared Compose code in `shared/`.
-The layers below describe how features should be implemented as the app grows;
-the starter does not yet implement messaging, persistence, or dependency injection.
+The Kotlin Toolchain project has Android and Desktop entry points in `androidApp/` and
+`desktopApp/`, with shared Compose code in `shared/`. Authentication, profiles, and the
+first letter-sending and receiving flow are implemented in the shared module. Letters are
+stored in Supabase through the data layer; this flow does not yet cache letters locally.
 Shared UI, domain, and data code should follow the same boundaries inside `shared/src/`.
 Platform-specific implementations belong in the corresponding `src@android/` or
 `src@jvm/` folders. Separate platform modules do not replace the architectural layers.

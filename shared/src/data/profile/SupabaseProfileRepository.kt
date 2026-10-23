@@ -40,6 +40,15 @@ class SupabaseProfileRepository(
         return rows(response).firstOrNull()
     }
 
+    override suspend fun findByHandle(handle: String): Profile? {
+        val response = client.get(profilesUrl) {
+            signedIn()
+            parameter("handle", "eq.$handle")
+            parameter("select", COLUMNS)
+        }
+        return rows(response).firstOrNull()
+    }
+
     override suspend fun createProfile(profile: Profile): Profile {
         val response = client.post(profilesUrl) {
             signedIn()

@@ -5,6 +5,12 @@ import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
 class ProfileUseCases(private val repository: ProfileRepository, private val auth: AuthRepository) {
     suspend fun myProfile(): Profile? = repository.getProfile(currentUserId())
 
+    suspend fun findByHandle(handle: String): Profile? {
+        val cleanHandle = handle.trim().removePrefix("@").lowercase()
+        require(cleanHandle.isNotEmpty()) { "Enter a username." }
+        return repository.findByHandle(cleanHandle)
+    }
+
     suspend fun createProfile(handle: String, displayName: String, bio: String): Profile =
         repository.createProfile(validated(handle, displayName, bio))
 

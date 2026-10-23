@@ -15,6 +15,8 @@ class ProfileUseCasesTest {
     private val profiles = ProfileUseCases(
         object : ProfileRepository {
             override suspend fun getProfile(id: String): Profile? = saved.find { it.id == id }
+            override suspend fun findByHandle(handle: String): Profile? =
+                saved.find { it.handle == handle }
             override suspend fun createProfile(profile: Profile) = profile.also { saved += it }
             override suspend fun updateProfile(profile: Profile) = profile.also { saved += it }
         },

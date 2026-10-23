@@ -46,6 +46,22 @@ class SupabaseProfileRepositoryTest {
     }
 
     @Test
+    fun `find profile by handle sends signed in request`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals("eq.pidgin", request.url.parameters["handle"])
+                respond(profileJson)
+            }
+        )
+        client.use {
+            assertEquals(
+                Profile("user-123", "pidgin", "Pidgin", "Hello"),
+                SupabaseProfileRepository(client, session).findByHandle("pidgin")
+            )
+        }
+    }
+
+    @Test
     fun `taken handle gives friendly error`() = runTest {
         val client = HttpClient(
             MockEngine {

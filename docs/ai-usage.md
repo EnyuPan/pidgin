@@ -34,6 +34,9 @@ which counts how much of our code is ai generated
 
 ## Enyu
 
+- Used GitHub Copilot to add (for issues #26 and #36) letter domain/use-case code, the Ktor Supabase repository,
+  Koin wiring, and the Desk and compose UI.
+
 ## Priyanshi
 
 - Used Claude Code to set up the Kotlin Toolchain locally on Windows and to create the

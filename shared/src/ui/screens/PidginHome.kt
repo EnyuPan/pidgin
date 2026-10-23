@@ -1,17 +1,16 @@
 package ca.uwaterloo.cs346.pidgin.ui.screens
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
-import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
-import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
+import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
+import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
+import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -25,7 +24,14 @@ enum class HomeScreen { Desk, Sky, Dovecote, Write }
  * it lives here rather than in a ViewModel.
  */
 @Composable
-fun PidginHome(email: String, onSignOut: () -> Unit) {
+fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) {
+    val profileState by profile.state.collectAsStateWithLifecycle()
+    // Letters are sent from a profile (letters.sender_id), so set one up before the Desk.
+    if (profileState.profile == null) {
+        ProfileSetupScreen(profile, onSignOut)
+        return
+    }
+
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     val openTab: (Tab) -> Unit = { screen = it.toHomeScreen() }
 
@@ -48,19 +54,7 @@ fun PidginHome(email: String, onSignOut: () -> Unit) {
             onTabSelected = openTab
         )
 
-        HomeScreen.Dovecote -> PlaceholderScreen(
-            title = "Dovecote",
-            description = "Your profile: what strangers see, and the kinds of letters you'd like.",
-            tab = Tab.Dovecote,
-            onTabSelected = openTab
-        ) {
-            Text(
-                "Signed in as $email",
-                style = MaterialTheme.typography.bodyMedium,
-                color = PidginTheme.colors.ink2
-            )
-            PidginButton("Sign out", onClick = onSignOut, style = PidginButtonStyle.Outlined)
-        }
+        HomeScreen.Dovecote -> DovecoteScreen(profile, email, onSignOut, openTab)
 
         HomeScreen.Write -> PlaceholderScreen(
             title = "Write a letter",

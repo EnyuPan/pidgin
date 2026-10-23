@@ -35,3 +35,18 @@ which counts how much of our code is ai generated
 ## Enyu
 
 ## Priyanshi
+
+- Used Claude Code to set up the Kotlin Toolchain locally on Windows and to create the
+  `feat/basic-profiles` branch.
+
+- Used Claude Code to build basic profiles: the profile domain model, repository interface and
+  use cases, the Supabase profile repository (PostgREST via Ktor), the profile ViewModel and
+  screen, Koin wiring, and unit tests. It also shared the auth access token with data-layer
+  repositories through `SupabaseSession`.
+
+- Used Claude Code to add username, name, and bio to profile setup (including the SQL migration
+  for the bio column) and a circular avatar showing each user's first and last initials.
+
+- Used Claude Code to rebase profiles onto the rough Desk and integrate them: profile setup
+  before the Desk, the Dovecote tab as the profile page, and the Pidgin theme and components
+  for the profile screens.

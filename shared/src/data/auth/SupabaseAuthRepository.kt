@@ -1,5 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.data.auth
 
+import ca.uwaterloo.cs346.pidgin.data.SupabaseConfig
+import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthUser
 import io.ktor.client.HttpClient
@@ -24,12 +26,15 @@ fun authHttpClient() = HttpClient {
     install(HttpTimeout) { requestTimeoutMillis = 20_000 }
 }
 
-class SupabaseAuthRepository(private val client: HttpClient) : AuthRepository {
+class SupabaseAuthRepository(private val client: HttpClient) :
+    AuthRepository,
+    SupabaseSession {
     private val currentUser = MutableStateFlow<AuthUser?>(null)
     override val user = currentUser.asStateFlow()
     private var token: String? = null
-    private val projectUrl = "https://ojrynvhbxhzttrdegdmi.supabase.co"
-    private val publishableKey = "sb_publishable__RnBLA37I0T_0x_KxPOL6A_8Dl08h7i"
+    override val accessToken get() = token
+    private val projectUrl = SupabaseConfig.PROJECT_URL
+    private val publishableKey = SupabaseConfig.PUBLISHABLE_KEY
 
     override suspend fun signIn(email: String, password: String) {
         val body = authenticate("token?grant_type=password", email, password)

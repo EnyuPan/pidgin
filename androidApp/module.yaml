@@ -11,3 +11,5 @@ settings:
   android:
     namespace: ca.uwaterloo.cs346.pidgin
     applicationId: ca.uwaterloo.cs346.pidgin
+    versionCode: 200
+    versionName: 0.20.0

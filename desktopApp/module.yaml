@@ -11,3 +11,5 @@ settings:
   compose: enabled
   jvm:
     mainClass: ca.uwaterloo.cs346.pidgin.MainKt
+  publishing:
+    version: 0.20.0

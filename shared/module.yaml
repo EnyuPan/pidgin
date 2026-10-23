@@ -3,6 +3,11 @@ product:
   platforms: [android, jvm]
 
 dependencies:
+  - $libs.ktor.client.core
+  - $libs.ktor.client.okhttp
+  - $libs.kotlinx.serialization.json
+  - $libs.kotlinx.coroutines.core
+  - $libs.koin.compose.viewmodel
   - $compose.runtime
   - $compose.foundation
   - $compose.material3
@@ -12,6 +17,10 @@ dependencies:
   - $compose.hotReload.runtimeApi
   - $libs.androidx.lifecycle.viewmodel.compose
   - $libs.androidx.lifecycle.runtime.compose
+
+test-dependencies:
+  - $libs.ktor.client.mock
+  - $libs.kotlinx.coroutines.test
 
 dependencies@android:
   - $compose.uiTooling

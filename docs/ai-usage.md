@@ -5,6 +5,11 @@ which counts how much of our code is ai generated
 
 ## Francesco
 
+- Used ai to build auth, mainly Supabase Auth Repository and assistance in making sure
+  architecture meets course requirements
+
+- Used ai to write queries for creating tables and policies for row level securities
+
 - Used ai to help setup kotlin toolchain. I needed assistance making sure that the cmd line
   init tools did not overwrite our readme and I used it to give me the commands to run
 

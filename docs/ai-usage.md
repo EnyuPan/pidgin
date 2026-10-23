@@ -26,6 +26,12 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to build the rough Desk for issue #20 in the style of the wireframes
+  (docs/wire-vellum.png): the Vellum and Midnight palettes, Cormorant Garamond and Pinyon
+  Script fonts, the Desk with today's date, greeting, Write a letter button and empty
+  letter lists, Desk/Sky/Dovecote tabs with placeholder screens, and tests for the date
+  wording.
+
 ## Enyu
 
 ## Priyanshi

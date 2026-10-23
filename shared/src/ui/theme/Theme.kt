@@ -1,0 +1,87 @@
+package ca.uwaterloo.cs346.pidgin.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+
+private val LocalPalette = staticCompositionLocalOf { Vellum }
+private val LocalScript = staticCompositionLocalOf<ScriptStyles> { error("No PidginTheme") }
+
+/**
+ * Wraps the app in Pidgin's look. Material components get a colour scheme built from the
+ * palette; custom components read the palette directly through [PidginTheme.colors].
+ */
+@Composable
+fun PidginTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val palette = if (darkTheme) Midnight else Vellum
+    val colorScheme = if (darkTheme) {
+        darkColorScheme(
+            primary = palette.ink,
+            onPrimary = palette.paper,
+            secondary = palette.ink2,
+            tertiary = palette.seal,
+            onTertiary = palette.onSeal,
+            background = palette.paper,
+            onBackground = palette.ink,
+            surface = palette.paper,
+            onSurface = palette.ink,
+            surfaceVariant = palette.paper2,
+            onSurfaceVariant = palette.ink2,
+            surfaceContainerHigh = palette.paper2,
+            surfaceContainerHighest = palette.paper2,
+            outline = palette.rule,
+            outlineVariant = palette.rule,
+            error = palette.seal
+        )
+    } else {
+        lightColorScheme(
+            primary = palette.ink,
+            onPrimary = palette.paper,
+            secondary = palette.ink2,
+            tertiary = palette.seal,
+            onTertiary = palette.onSeal,
+            background = palette.paper,
+            onBackground = palette.ink,
+            surface = palette.paper,
+            onSurface = palette.ink,
+            surfaceVariant = palette.paper2,
+            onSurfaceVariant = palette.ink2,
+            surfaceContainerHigh = palette.paper2,
+            surfaceContainerHighest = palette.paper2,
+            outline = palette.rule,
+            outlineVariant = palette.rule,
+            error = palette.seal
+        )
+    }
+
+    val body = cormorantFamily()
+    val script = scriptFamily()
+    val typography = remember(body, script) { pidginTypography(body, script) }
+    val scriptStyles = remember(script) { ScriptStyles(script) }
+
+    CompositionLocalProvider(LocalPalette provides palette, LocalScript provides scriptStyles) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            content = content
+        )
+    }
+}
+
+object PidginTheme {
+    val colors: PidginPalette
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalPalette.current
+
+    val script: ScriptStyles
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalScript.current
+}

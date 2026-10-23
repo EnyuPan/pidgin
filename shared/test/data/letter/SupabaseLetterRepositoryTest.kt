@@ -1,0 +1,138 @@
+package ca.uwaterloo.cs346.pidgin.data.letter
+
+import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
+import kotlin.time.Instant
+
+class SupabaseLetterRepositoryTest {
+    private val session = object : SupabaseSession {
+        override val accessToken: String? = "test-token"
+    }
+
+    private val row = """
+        [{
+          "id":"letter-1",
+          "sender_id":"sender-id",
+          "recipient_id":"recipient-id",
+          "body":"A letter",
+          "written_at":"2026-10-22T12:00:00Z",
+          "sent_at":"2026-10-22T12:00:00Z",
+          "arrives_at":"2026-10-22T13:00:00Z",
+          "origin_id":"waterloo",
+          "origin_name":"Waterloo",
+          "origin_country":"Canada",
+          "origin_latitude":43.4643,
+          "origin_longitude":-80.5204,
+          "destination_id":"toronto",
+          "destination_name":"Toronto",
+          "destination_country":"Canada",
+          "destination_latitude":43.6532,
+          "destination_longitude":-79.3832,
+          "distance_km":94.2,
+          "sender":{"handle":"sender","display_name":"Sender"},
+          "recipient":{"handle":"recipient","display_name":"Recipient"}
+        }]
+    """.trimIndent()
+
+    @Test
+    fun `received letters query includes recipient and arrival cutoff`() = runTest {
+        val now = Instant.parse("2026-10-22T14:00:00Z")
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Get, request.method)
+                assertEquals("/rest/v1/letters", request.url.encodedPath)
+                assertEquals("eq.recipient-id", request.url.parameters["recipient_id"])
+                assertEquals("lte.$now", request.url.parameters["arrives_at"])
+                assertEquals("Bearer test-token", request.headers["Authorization"])
+                respond(row)
+            }
+        )
+
+        client.use {
+            val letters = SupabaseLetterRepository(client, session).receivedBy("recipient-id", now)
+            assertEquals(1, letters.size)
+            assertEquals("Sender", letters.single().senderName)
+            assertEquals("A letter", letters.single().body)
+            assertEquals("Toronto", letters.single().destination.name)
+        }
+    }
+
+    @Test
+    fun `send stores letter and maps returned row`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Post, request.method)
+                assertEquals("/rest/v1/letters", request.url.encodedPath)
+                assertEquals("return=representation", request.headers["Prefer"])
+                respond(row)
+            }
+        )
+
+        client.use {
+            val result = SupabaseLetterRepository(client, session).send(
+                Letter(
+                    id = "",
+                    senderId = "sender-id",
+                    senderName = "Sender",
+                    senderHandle = "sender",
+                    recipientId = "recipient-id",
+                    recipientName = "Recipient",
+                    recipientHandle = "recipient",
+                    body = "A letter",
+                    writtenAt = Instant.parse("2026-10-22T12:00:00Z"),
+                    sentAt = Instant.parse("2026-10-22T12:00:00Z"),
+                    arrivesAt = Instant.parse("2026-10-22T13:00:00Z"),
+                    origin = Place("waterloo", "Waterloo", "Canada", 43.4643, -80.5204),
+                    destination = Place("toronto", "Toronto", "Canada", 43.6532, -79.3832),
+                    distanceKm = 94.2
+                )
+            )
+            assertEquals("letter-1", result.id)
+        }
+    }
+
+    @Test
+    fun `signed out letters requests fail before making a request`() = runTest {
+        val signedOut = object : SupabaseSession {
+            override val accessToken: String? = null
+        }
+        val client = HttpClient(MockEngine { error("Request must not be sent") })
+
+        client.use {
+            assertFailsWith<IllegalStateException> {
+                SupabaseLetterRepository(client, signedOut)
+                    .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+            }
+        }
+    }
+
+    @Test
+    fun `server errors are surfaced without raw response details`() = runTest {
+        val client = HttpClient(
+            MockEngine {
+                respond("sensitive server details", HttpStatusCode.InternalServerError)
+            }
+        )
+
+        client.use {
+            val error = assertFailsWith<IllegalStateException> {
+                SupabaseLetterRepository(client, session)
+                    .sentBy("sender-id")
+            }
+            assertEquals(
+                "Could not reach your letters. Check your connection and try again.",
+                error.message
+            )
+        }
+    }
+}

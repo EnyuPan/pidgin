@@ -8,12 +8,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
+import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
+import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
+import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
-import kotlin.time.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
 enum class HomeScreen { Desk, Sky, Dovecote, Write }
@@ -26,23 +27,24 @@ enum class HomeScreen { Desk, Sky, Dovecote, Write }
 @Composable
 fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) {
     val profileState by profile.state.collectAsStateWithLifecycle()
+    val signedInProfile = profileState.profile
     // Letters are sent from a profile (letters.sender_id), so set one up before the Desk.
-    if (profileState.profile == null) {
+    if (signedInProfile == null) {
         ProfileSetupScreen(profile, onSignOut)
         return
     }
 
+    val letters: LetterViewModel = koinViewModel(key = signedInProfile.id)
+    val letterState by letters.state.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     val openTab: (Tab) -> Unit = { screen = it.toHomeScreen() }
 
     when (screen) {
         HomeScreen.Desk -> {
-            val now = remember {
-                Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-            }
-            DeskScreen(
-                now = now,
+            LetterDeskScreen(
+                state = letterState,
                 onWriteLetter = { screen = HomeScreen.Write },
+                onRefresh = letters::refresh,
                 onTabSelected = openTab
             )
         }
@@ -56,10 +58,14 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
 
         HomeScreen.Dovecote -> DovecoteScreen(profile, email, onSignOut, openTab)
 
-        HomeScreen.Write -> PlaceholderScreen(
-            title = "Write a letter",
-            description = "Paper is the whole screen, and the date stamps itself in script.",
-            onBack = { screen = HomeScreen.Desk }
+        HomeScreen.Write -> WriteLetterScreen(
+            state = letterState,
+            onBack = {
+                letters.clearSentResult()
+                letters.clearMessage()
+                screen = HomeScreen.Desk
+            },
+            onSend = letters::send
         )
     }
 }

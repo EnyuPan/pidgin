@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.di.authModule
+import ca.uwaterloo.cs346.pidgin.di.profileModule
 import ca.uwaterloo.cs346.pidgin.ui.auth.AuthScreen
 import ca.uwaterloo.cs346.pidgin.ui.auth.AuthViewModel
 import ca.uwaterloo.cs346.pidgin.ui.screens.PidginHome
@@ -19,14 +20,19 @@ import org.koin.dsl.koinConfiguration
 @Composable
 @DevelopmentEntryPoint
 fun App() {
-    KoinApplication(configuration = koinConfiguration { modules(authModule) }) {
+    KoinApplication(configuration = koinConfiguration { modules(authModule, profileModule) }) {
         PidginTheme {
             Surface(color = MaterialTheme.colorScheme.background) {
                 val auth: AuthViewModel = koinViewModel()
                 val user by auth.user.collectAsStateWithLifecycle()
                 when (val signedIn = user) {
                     null -> AuthScreen(auth)
-                    else -> PidginHome(email = signedIn.email, onSignOut = auth::signOut)
+                    else -> PidginHome(
+                        email = signedIn.email,
+                        // Keyed by user so a new sign-in never shows the previous user's profile.
+                        profile = koinViewModel(key = signedIn.id),
+                        onSignOut = auth::signOut
+                    )
                 }
             }
         }

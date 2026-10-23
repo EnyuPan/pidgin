@@ -1,0 +1,15 @@
+package ca.uwaterloo.cs346.pidgin.domain.profile
+
+data class Profile(
+    val id: String,
+    val handle: String,
+    val displayName: String,
+    val bio: String = ""
+)
+
+interface ProfileRepository {
+    // Returns null when the user has signed up but not created a profile yet.
+    suspend fun getProfile(id: String): Profile?
+    suspend fun createProfile(profile: Profile): Profile
+    suspend fun updateProfile(profile: Profile): Profile
+}

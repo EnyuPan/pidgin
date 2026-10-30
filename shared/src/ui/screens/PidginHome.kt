@@ -34,7 +34,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
         return
     }
 
-    val letters: LetterViewModel = koinViewModel(key = signedInProfile.id)
+    val letters: LetterViewModel = koinViewModel(key = "letters:${signedInProfile.id}")
     val letterState by letters.state.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     val openTab: (Tab) -> Unit = { screen = it.toHomeScreen() }

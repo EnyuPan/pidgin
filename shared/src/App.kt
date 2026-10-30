@@ -31,7 +31,7 @@ fun App() {
                     else -> PidginHome(
                         email = signedIn.email,
                         // Keyed by user so a new sign-in never shows the previous user's profile.
-                        profile = koinViewModel(key = signedIn.id),
+                        profile = koinViewModel(key = "profile:${signedIn.id}"),
                         onSignOut = auth::signOut
                     )
                 }

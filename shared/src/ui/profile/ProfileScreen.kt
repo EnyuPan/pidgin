@@ -27,6 +27,7 @@ import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 
 /**
@@ -71,6 +72,8 @@ fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
 fun DovecoteScreen(
     viewModel: ProfileViewModel,
     email: String,
+    friends: FriendUiState,
+    onRefreshFriends: () -> Unit,
     onSignOut: () -> Unit,
     onTabSelected: (Tab) -> Unit
 ) {
@@ -97,7 +100,39 @@ fun DovecoteScreen(
                 )
                 PidginButton("Sign out", onClick = onSignOut, style = PidginButtonStyle.Outlined)
             }
+            FriendList(friends, onRefreshFriends)
             StatusMessage(state.message)
+        }
+    }
+}
+
+@Composable
+private fun FriendList(state: FriendUiState, onRefresh: () -> Unit) {
+    val colors = PidginTheme.colors
+    Text("Friends", style = MaterialTheme.typography.titleLarge, color = colors.ink)
+    when {
+        state.loading && state.friends.isEmpty() -> {
+            Text("Loading your friends...", color = colors.ink2)
+        }
+        state.message != null -> {
+            Text(state.message, color = MaterialTheme.colorScheme.error)
+            PidginButton(
+                "Retry loading friends",
+                onClick = onRefresh,
+                enabled = !state.loading
+            )
+        }
+        state.friends.isEmpty() -> {
+            Text("No accepted friends yet.", color = colors.ink2)
+        }
+        else -> {
+            state.friends.forEach { friend ->
+                Text(
+                    "${friend.displayName} (@${friend.handle})",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.ink
+                )
+            }
         }
     }
 }

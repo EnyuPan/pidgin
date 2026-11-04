@@ -59,7 +59,14 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             onTabSelected = openTab
         )
 
-        HomeScreen.Dovecote -> DovecoteScreen(profile, email, onSignOut, openTab)
+        HomeScreen.Dovecote -> DovecoteScreen(
+            viewModel = profile,
+            email = email,
+            friends = friendState,
+            onRefreshFriends = friends::load,
+            onSignOut = onSignOut,
+            onTabSelected = openTab
+        )
 
         HomeScreen.Write -> WriteLetterScreen(
             state = letterState,

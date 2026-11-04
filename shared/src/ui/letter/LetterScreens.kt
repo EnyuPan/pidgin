@@ -3,6 +3,7 @@ package ca.uwaterloo.cs346.pidgin.ui.letter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,17 +22,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
+import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -125,6 +129,8 @@ private fun LetterSection(
 @Composable
 fun WriteLetterScreen(
     state: LetterUiState,
+    friends: FriendUiState,
+    onRefreshFriends: () -> Unit,
     onBack: () -> Unit,
     onSend: (String, String, Place, Place) -> Unit
 ) {
@@ -142,14 +148,30 @@ fun WriteLetterScreen(
     PaperScreen {
         TextAction("Back to the Desk", onClick = onBack)
         Text("Write a letter", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(
-            value = recipientHandle,
-            onValueChange = { recipientHandle = it },
-            label = { Text("Recipient's username") },
-            prefix = { Text("@") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = recipientHandle,
+                onValueChange = { recipientHandle = it },
+                label = { Text("Recipient's username") },
+                prefix = { Text("@") },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            FriendPicker(
+                state = friends,
+                onSelect = { recipientHandle = it.handle }
+            )
+        }
+        if (friends.message != null) {
+            Text(friends.message, color = MaterialTheme.colorScheme.error)
+            OutlinedButton(onClick = onRefreshFriends, enabled = !friends.loading) {
+                Text(if (friends.loading) "Loading..." else "Retry loading friends")
+            }
+        }
         PlacePicker("From", origin, onSelect = { originId = it.id })
         PlacePicker("To", destination, onSelect = { destinationId = it.id })
         OutlinedTextField(
@@ -165,6 +187,39 @@ fun WriteLetterScreen(
             onClick = { onSend(recipientHandle, body, origin, destination) },
             enabled = !state.sending && recipientHandle.isNotBlank() && body.isNotBlank()
         )
+    }
+}
+
+@Composable
+private fun FriendPicker(
+    state: FriendUiState,
+    onSelect: (Profile) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            enabled = state.friends.isNotEmpty() && !state.loading
+        ) {
+            Text(
+                when {
+                    state.loading -> "Loading..."
+                    state.friends.isEmpty() -> "No friends"
+                    else -> "Friends"
+                }
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            state.friends.forEach { friend ->
+                DropdownMenuItem(
+                    text = { Text("${friend.displayName} (@${friend.handle})") },
+                    onClick = {
+                        onSelect(friend)
+                        expanded = false
+                    }
+                )
+            }
+        }
     }
 }
 

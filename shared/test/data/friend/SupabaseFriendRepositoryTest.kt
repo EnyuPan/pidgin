@@ -1,0 +1,86 @@
+package ca.uwaterloo.cs346.pidgin.data.friend
+
+import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.test.runTest
+
+class SupabaseFriendRepositoryTest {
+    private val session = object : SupabaseSession {
+        override val accessToken: String? = "test-token"
+    }
+
+    @Test
+    fun `accepted friendships return the other profile`() = runTest {
+        val response = """
+            [{
+              "requester":{"id":"me","handle":"myself","display_name":"Me","bio":""},
+              "recipient":{"id":"friend","handle":"pigeon","display_name":"Pigeon","bio":"Hello"}
+            }]
+        """.trimIndent()
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Get, request.method)
+                assertEquals("/rest/v1/friendships", request.url.encodedPath)
+                assertEquals("eq.accepted", request.url.parameters["status"])
+                assertEquals(
+                    "(requester_id.eq.me,recipient_id.eq.me)",
+                    request.url.parameters["or"]
+                )
+                assertEquals("Bearer test-token", request.headers["Authorization"])
+                respond(response)
+            }
+        )
+
+        client.use {
+            assertEquals(
+                listOf(Profile("friend", "pigeon", "Pigeon", "Hello")),
+                SupabaseFriendRepository(client, session).getFriends("me")
+            )
+        }
+    }
+
+    @Test
+    fun `friendship response picks requester when current profile is recipient`() = runTest {
+        val response = """
+            [{
+              "requester":{"id":"friend","handle":"pigeon","display_name":"Pigeon","bio":""},
+              "recipient":{"id":"me","handle":"myself","display_name":"Me","bio":""}
+            }]
+        """.trimIndent()
+        val client = HttpClient(MockEngine { respond(response) })
+
+        client.use {
+            assertEquals(
+                Profile("friend", "pigeon", "Pigeon"),
+                SupabaseFriendRepository(client, session).getFriends("me").single()
+            )
+        }
+    }
+
+    @Test
+    fun `server errors are surfaced without raw response details`() = runTest {
+        val client = HttpClient(
+            MockEngine {
+                respond("sensitive server details", HttpStatusCode.InternalServerError)
+            }
+        )
+
+        client.use {
+            val error = assertFailsWith<IllegalStateException> {
+                SupabaseFriendRepository(client, session).getFriends("me")
+            }
+            assertEquals(
+                "Could not load your friends. Check your connection and try again.",
+                error.message
+            )
+        }
+    }
+}

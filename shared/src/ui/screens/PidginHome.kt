@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
+import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
@@ -36,6 +37,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
 
     val letters: LetterViewModel = koinViewModel(key = "letters:${signedInProfile.id}")
     val letterState by letters.state.collectAsStateWithLifecycle()
+    val friends: FriendViewModel = koinViewModel(key = "friends:${signedInProfile.id}")
+    val friendState by friends.state.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     val openTab: (Tab) -> Unit = { screen = it.toHomeScreen() }
 
@@ -60,6 +63,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
 
         HomeScreen.Write -> WriteLetterScreen(
             state = letterState,
+            friends = friendState,
+            onRefreshFriends = friends::load,
             onBack = {
                 letters.clearSentResult()
                 letters.clearMessage()

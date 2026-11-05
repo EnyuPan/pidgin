@@ -8,6 +8,7 @@ import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -100,8 +101,46 @@ class SupabaseFriendRepository(
             }
         }
         check(Json.parseToJsonElement(body).jsonArray.isNotEmpty()) {
-            "This friend request is no longer pending."
+            "This friend request is no longer pending. Please refresh."
         }
+    }
+
+    override suspend fun removeFriend(profileId: String, friendId: String) {
+        val response = client.delete(friendshipsUrl) {
+            signedIn()
+            parameter("status", "eq.accepted")
+            parameter(
+                "or",
+                "(and(requester_id.eq.$profileId,recipient_id.eq.$friendId)," +
+                    "and(requester_id.eq.$friendId,recipient_id.eq.$profileId))"
+            )
+            parameter("select", "id")
+            header("Prefer", "return=representation")
+        }
+        checkDeleted(response, "This friendship no longer exists. Please refresh.")
+    }
+
+    override suspend fun withdrawFriendRequest(requesterId: String, requestId: String) {
+        val response = client.delete(friendshipsUrl) {
+            signedIn()
+            parameter("id", "eq.$requestId")
+            parameter("requester_id", "eq.$requesterId")
+            parameter("status", "eq.pending")
+            parameter("select", "id")
+            header("Prefer", "return=representation")
+        }
+        checkDeleted(response, "This friend request can no longer be withdrawn. Please refresh.")
+    }
+
+    private suspend fun checkDeleted(response: HttpResponse, emptyMessage: String) {
+        val body = response.bodyAsText()
+        check(response.status.value in 200..299) {
+            when (response.status.value) {
+                401, 403 -> "Your session has expired. Sign in again."
+                else -> "Could not update your friendships. Try again."
+            }
+        }
+        check(Json.parseToJsonElement(body).jsonArray.isNotEmpty()) { emptyMessage }
     }
 
     private fun HttpRequestBuilder.signedIn() {

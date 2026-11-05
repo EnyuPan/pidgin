@@ -71,6 +71,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 screen = HomeScreen.AddFriend
             },
             onRespondToRequest = friends::respondToRequest,
+            onRemoveFriend = friends::removeFriend,
+            onWithdrawRequest = friends::withdrawRequest,
             onSignOut = onSignOut,
             onTabSelected = openTab
         )

@@ -27,7 +27,7 @@ create index friendships_recipient_status
 
 alter table public.friendships enable row level security;
 
-grant select, insert, update (status) on public.friendships to authenticated;
+grant select, insert, update (status), delete on public.friendships to authenticated;
 
 create policy "Read own friendships"
 on public.friendships for select
@@ -56,6 +56,23 @@ using (
 with check (
   recipient_id = (select auth.uid())
   and status in ('accepted', 'declined')
+);
+
+create policy "Remove own friendships"
+on public.friendships for delete
+to authenticated
+using (
+  (
+    status = 'accepted'
+    and (
+      requester_id = (select auth.uid())
+      or recipient_id = (select auth.uid())
+    )
+  )
+  or (
+    status = 'pending'
+    and requester_id = (select auth.uid())
+  )
 );
 
 commit;

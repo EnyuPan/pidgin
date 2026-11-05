@@ -22,7 +22,9 @@ data class FriendUiState(
     val requestSending: Boolean = false,
     val requestMessage: String? = null,
     val respondingRequestId: String? = null,
-    val requestListMessage: String? = null
+    val requestListMessage: String? = null,
+    val removingFriendId: String? = null,
+    val relationshipMessage: String? = null
 )
 
 class FriendViewModel(private val friends: FriendUseCases) : ViewModel() {
@@ -124,6 +126,68 @@ class FriendViewModel(private val friends: FriendUseCases) : ViewModel() {
                 mutableState.update {
                     it.copy(
                         requestListMessage = e.message ?: "Could not update the friend request."
+                    )
+                }
+            } finally {
+                mutableState.update { it.copy(respondingRequestId = null) }
+            }
+        }
+    }
+
+    fun removeFriend(friend: Profile) {
+        if (mutableState.value.removingFriendId != null ||
+            mutableState.value.respondingRequestId != null
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            mutableState.update {
+                it.copy(removingFriendId = friend.id, relationshipMessage = null)
+            }
+            try {
+                friends.removeFriend(friend)
+                mutableState.update {
+                    it.copy(friends = it.friends.filterNot { item -> item.id == friend.id })
+                }
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutableState.update {
+                    it.copy(relationshipMessage = e.message ?: "Could not remove this friend.")
+                }
+            } finally {
+                mutableState.update { it.copy(removingFriendId = null) }
+            }
+        }
+    }
+
+    fun withdrawRequest(request: FriendRequest) {
+        if (mutableState.value.removingFriendId != null ||
+            mutableState.value.respondingRequestId != null
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            mutableState.update {
+                it.copy(respondingRequestId = request.id, relationshipMessage = null)
+            }
+            try {
+                friends.withdrawRequest(request)
+                mutableState.update {
+                    it.copy(
+                        pendingRequests = it.pendingRequests.filterNot { item ->
+                            item.id == request.id
+                        }
+                    )
+                }
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutableState.update {
+                    it.copy(
+                        relationshipMessage = e.message ?: "Could not withdraw this request."
                     )
                 }
             } finally {

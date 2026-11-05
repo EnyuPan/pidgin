@@ -106,7 +106,57 @@ class SupabaseFriendRepositoryTest {
                 SupabaseFriendRepository(client, session)
                     .respondToRequest("request-id", FriendRequestResponse.Accept)
             }
-            assertEquals("This friend request is no longer pending.", error.message)
+            assertEquals("This friend request is no longer pending. Please refresh.", error.message)
+        }
+    }
+
+    @Test
+    fun `removing friend deletes accepted relationship in either direction`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Delete, request.method)
+                assertEquals("eq.accepted", request.url.parameters["status"])
+                assertEquals(
+                    "(and(requester_id.eq.me,recipient_id.eq.friend)," +
+                        "and(requester_id.eq.friend,recipient_id.eq.me))",
+                    request.url.parameters["or"]
+                )
+                assertEquals("return=representation", request.headers["Prefer"])
+                respond("""[{"id":"friendship-id"}]""")
+            }
+        )
+
+        client.use {
+            SupabaseFriendRepository(client, session).removeFriend("me", "friend")
+        }
+    }
+
+    @Test
+    fun `withdrawing request deletes only own pending request`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Delete, request.method)
+                assertEquals("eq.request-id", request.url.parameters["id"])
+                assertEquals("eq.me", request.url.parameters["requester_id"])
+                assertEquals("eq.pending", request.url.parameters["status"])
+                respond("""[{"id":"request-id"}]""")
+            }
+        )
+
+        client.use {
+            SupabaseFriendRepository(client, session).withdrawFriendRequest("me", "request-id")
+        }
+    }
+
+    @Test
+    fun `deleting a relationship with no matching row fails`() = runTest {
+        val client = HttpClient(MockEngine { respond("[]") })
+
+        client.use {
+            val error = assertFailsWith<IllegalStateException> {
+                SupabaseFriendRepository(client, session).removeFriend("me", "friend")
+            }
+            assertEquals("This friendship no longer exists. Please refresh.", error.message)
         }
     }
 

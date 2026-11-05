@@ -1,6 +1,8 @@
 package ca.uwaterloo.cs346.pidgin.data.friend
 
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequest
+import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -16,6 +18,96 @@ import kotlinx.coroutines.test.runTest
 class SupabaseFriendRepositoryTest {
     private val session = object : SupabaseSession {
         override val accessToken: String? = "test-token"
+    }
+
+    @Test
+    fun `pending requests include sent and received requests`() = runTest {
+        val response = """
+            [
+              {
+                "id":"sent-id",
+                "requester":{"id":"me","handle":"myself","display_name":"Me","bio":""},
+                "recipient":{"id":"sent-to","handle":"outgoing","display_name":"Outgoing","bio":""}
+              },
+              {
+                "id":"received-id",
+                "requester":{"id":"sent-by","handle":"incoming","display_name":"Incoming","bio":""},
+                "recipient":{"id":"me","handle":"myself","display_name":"Me","bio":""}
+              }
+            ]
+        """.trimIndent()
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Get, request.method)
+                assertEquals("eq.pending", request.url.parameters["status"])
+                assertEquals(
+                    "(requester_id.eq.me,recipient_id.eq.me)",
+                    request.url.parameters["or"]
+                )
+                respond(response)
+            }
+        )
+
+        client.use {
+            assertEquals(
+                listOf(
+                    FriendRequest("sent-id", Profile("sent-to", "outgoing", "Outgoing"), true),
+                    FriendRequest(
+                        "received-id",
+                        Profile("sent-by", "incoming", "Incoming"),
+                        false
+                    )
+                ),
+                SupabaseFriendRepository(client, session).getPendingRequests("me")
+            )
+        }
+    }
+
+    @Test
+    fun `accepting a request updates its status`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Patch, request.method)
+                assertEquals("eq.request-id", request.url.parameters["id"])
+                assertEquals("eq.pending", request.url.parameters["status"])
+                assertEquals("return=representation", request.headers["Prefer"])
+                assertEquals("""{"status":"accepted"}""", (request.body as TextContent).text)
+                respond("""[{"id":"request-id"}]""")
+            }
+        )
+
+        client.use {
+            SupabaseFriendRepository(client, session)
+                .respondToRequest("request-id", FriendRequestResponse.Accept)
+        }
+    }
+
+    @Test
+    fun `declining a request updates its status`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals("""{"status":"declined"}""", (request.body as TextContent).text)
+                respond("""[{"id":"request-id"}]""")
+            }
+        )
+
+        client.use {
+            SupabaseFriendRepository(client, session)
+                .respondToRequest("request-id", FriendRequestResponse.Decline)
+        }
+    }
+
+    @Test
+    fun `responding to request with no updated row fails`() = runTest {
+        val client = HttpClient(MockEngine { respond("[]") })
+
+        client.use {
+            val error = assertFailsWith<IllegalStateException> {
+                SupabaseFriendRepository(client, session)
+                    .respondToRequest("request-id", FriendRequestResponse.Accept)
+            }
+            assertEquals("This friend request is no longer pending.", error.message)
+        }
     }
 
     @Test

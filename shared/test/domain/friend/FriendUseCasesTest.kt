@@ -24,7 +24,14 @@ class FriendUseCasesTest {
                     requestedProfileId = profileId
                     return listOf(friend)
                 }
-                override suspend fun createFriendRequest(requesterId: String, recipientId: String) = Unit
+                override suspend fun getPendingRequests(profileId: String) =
+                    emptyList<FriendRequest>()
+                override suspend fun createFriendRequest(requesterId: String, recipientId: String) =
+                    Unit
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) = Unit
             },
             profileUseCases(profile = Profile("user-123", "myself", "Me"))
         )
@@ -38,7 +45,14 @@ class FriendUseCasesTest {
         val useCases = FriendUseCases(
             object : FriendRepository {
                 override suspend fun getFriends(profileId: String) = emptyList<Profile>()
-                override suspend fun createFriendRequest(requesterId: String, recipientId: String) = Unit
+                override suspend fun getPendingRequests(profileId: String) =
+                    emptyList<FriendRequest>()
+                override suspend fun createFriendRequest(requesterId: String, recipientId: String) =
+                    Unit
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) = Unit
             },
             profileUseCases(profile = null)
         )
@@ -55,9 +69,15 @@ class FriendUseCasesTest {
         val useCases = FriendUseCases(
             object : FriendRepository {
                 override suspend fun getFriends(profileId: String) = emptyList<Profile>()
+                override suspend fun getPendingRequests(profileId: String) =
+                    emptyList<FriendRequest>()
                 override suspend fun createFriendRequest(requesterId: String, recipientId: String) {
                     savedRequest = requesterId to recipientId
                 }
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) = Unit
             },
             profileUseCases(requester, recipient)
         )
@@ -71,7 +91,14 @@ class FriendUseCasesTest {
         val useCases = FriendUseCases(
             object : FriendRepository {
                 override suspend fun getFriends(profileId: String) = emptyList<Profile>()
-                override suspend fun createFriendRequest(requesterId: String, recipientId: String) = Unit
+                override suspend fun getPendingRequests(profileId: String) =
+                    emptyList<FriendRequest>()
+                override suspend fun createFriendRequest(requesterId: String, recipientId: String) =
+                    Unit
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) = Unit
             },
             profileUseCases(Profile("user-123", "myself", "Me"))
         )
@@ -88,7 +115,14 @@ class FriendUseCasesTest {
         val useCases = FriendUseCases(
             object : FriendRepository {
                 override suspend fun getFriends(profileId: String) = emptyList<Profile>()
-                override suspend fun createFriendRequest(requesterId: String, recipientId: String) = Unit
+                override suspend fun getPendingRequests(profileId: String) =
+                    emptyList<FriendRequest>()
+                override suspend fun createFriendRequest(requesterId: String, recipientId: String) =
+                    Unit
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) = Unit
             },
             profileUseCases(me, me)
         )
@@ -99,22 +133,83 @@ class FriendUseCasesTest {
         assertEquals("You cannot send a friend request to yourself.", error.message)
     }
 
-    private fun profileUseCases(
-        profile: Profile?,
-        handleProfile: Profile? = null
-    ) = ProfileUseCases(
-        object : ProfileRepository {
-            override suspend fun getProfile(id: String) = profile
-            override suspend fun findByHandle(handle: String) =
-                handleProfile?.takeIf { it.handle == handle }
-            override suspend fun createProfile(profile: Profile) = profile
-            override suspend fun updateProfile(profile: Profile) = profile
-        },
-        object : AuthRepository {
-            override val user = signedInUser
-            override suspend fun signIn(email: String, password: String) = Unit
-            override suspend fun signUp(email: String, password: String) = Unit
-            override suspend fun signOut() = Unit
+    @Test
+    fun `list pending requests uses current profile`() = runTest {
+        var requestedProfileId: String? = null
+        val request = FriendRequest(
+            id = "request-123",
+            otherProfile = Profile("friend-123", "pigeon", "Pigeon"),
+            sentByMe = false
+        )
+        val useCases = FriendUseCases(
+            object : FriendRepository {
+                override suspend fun getFriends(profileId: String) = emptyList<Profile>()
+                override suspend fun getPendingRequests(profileId: String): List<FriendRequest> {
+                    requestedProfileId = profileId
+                    return listOf(request)
+                }
+                override suspend fun createFriendRequest(requesterId: String, recipientId: String) =
+                    Unit
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) = Unit
+            },
+            profileUseCases(Profile("user-123", "myself", "Me"))
+        )
+
+        assertEquals(listOf(request), useCases.listPendingRequests())
+        assertEquals("user-123", requestedProfileId)
+    }
+
+    @Test
+    fun `only received requests can be responded to`() = runTest {
+        var respondedRequest: String? = null
+        val useCases = FriendUseCases(
+            object : FriendRepository {
+                override suspend fun getFriends(profileId: String) = emptyList<Profile>()
+                override suspend fun getPendingRequests(profileId: String) =
+                    emptyList<FriendRequest>()
+                override suspend fun createFriendRequest(requesterId: String, recipientId: String) =
+                    Unit
+                override suspend fun respondToRequest(
+                    requestId: String,
+                    response: FriendRequestResponse
+                ) {
+                    respondedRequest = requestId
+                }
+            },
+            profileUseCases(Profile("user-123", "myself", "Me"))
+        )
+
+        useCases.respondToRequest(
+            FriendRequest("received", Profile("friend", "friend", "Friend"), sentByMe = false),
+            FriendRequestResponse.Accept
+        )
+        assertEquals("received", respondedRequest)
+
+        assertFailsWith<IllegalArgumentException> {
+            useCases.respondToRequest(
+                FriendRequest("sent", Profile("friend", "friend", "Friend"), sentByMe = true),
+                FriendRequestResponse.Decline
+            )
         }
-    )
+    }
+
+    private fun profileUseCases(profile: Profile?, handleProfile: Profile? = null) =
+        ProfileUseCases(
+            object : ProfileRepository {
+                override suspend fun getProfile(id: String) = profile
+                override suspend fun findByHandle(handle: String) =
+                    handleProfile?.takeIf { it.handle == handle }
+                override suspend fun createProfile(profile: Profile) = profile
+                override suspend fun updateProfile(profile: Profile) = profile
+            },
+            object : AuthRepository {
+                override val user = signedInUser
+                override suspend fun signIn(email: String, password: String) = Unit
+                override suspend fun signUp(email: String, password: String) = Unit
+                override suspend fun signOut() = Unit
+            }
+        )
 }

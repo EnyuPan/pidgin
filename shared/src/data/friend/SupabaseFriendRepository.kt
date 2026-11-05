@@ -3,21 +3,24 @@ package ca.uwaterloo.cs346.pidgin.data.friend
 import ca.uwaterloo.cs346.pidgin.data.SupabaseConfig
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRepository
+import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequest
+import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -41,6 +44,17 @@ class SupabaseFriendRepository(
         return rows(response, profileId)
     }
 
+    override suspend fun getPendingRequests(profileId: String): List<FriendRequest> {
+        val response = client.get(friendshipsUrl) {
+            signedIn()
+            parameter("select", REQUEST_SELECT)
+            parameter("status", "eq.pending")
+            parameter("or", "(requester_id.eq.$profileId,recipient_id.eq.$profileId)")
+            parameter("order", "created_at.desc")
+        }
+        return requestRows(response, profileId)
+    }
+
     override suspend fun createFriendRequest(requesterId: String, recipientId: String) {
         val response = client.post(friendshipsUrl) {
             signedIn()
@@ -62,6 +76,31 @@ class SupabaseFriendRepository(
                     "Your session has expired. Sign in again."
                 else -> "Could not send the friend request. Check your connection and try again."
             }
+        }
+    }
+
+    override suspend fun respondToRequest(requestId: String, response: FriendRequestResponse) {
+        val status = when (response) {
+            FriendRequestResponse.Accept -> "accepted"
+            FriendRequestResponse.Decline -> "declined"
+        }
+        val result = client.patch(friendshipsUrl) {
+            signedIn()
+            parameter("id", "eq.$requestId")
+            parameter("status", "eq.pending")
+            parameter("select", "id")
+            header("Prefer", "return=representation")
+            setBody("""{"status":"$status"}""")
+        }
+        val body = result.bodyAsText()
+        check(result.status.value in 200..299) {
+            when (result.status.value) {
+                401, 403 -> "Your session has expired. Sign in again."
+                else -> "Could not update the friend request. Try again."
+            }
+        }
+        check(Json.parseToJsonElement(body).jsonArray.isNotEmpty()) {
+            "This friend request is no longer pending."
         }
     }
 
@@ -98,6 +137,37 @@ class SupabaseFriendRepository(
         }
     }
 
+    private suspend fun requestRows(
+        response: HttpResponse,
+        profileId: String
+    ): List<FriendRequest> {
+        val body = response.bodyAsText()
+        check(response.status.value in 200..299) {
+            when (response.status.value) {
+                401, 403 -> "Your session has expired. Sign in again."
+                else -> "Could not load friend requests. Check your connection and try again."
+            }
+        }
+        return Json.parseToJsonElement(body).jsonArray.map { row ->
+            val relationship = row.jsonObject
+            val requester = checkNotNull(relationship["requester"]?.jsonObject).toProfile()
+            val recipient = checkNotNull(relationship["recipient"]?.jsonObject).toProfile()
+            when (profileId) {
+                requester.id -> FriendRequest(
+                    id = checkNotNull(relationship.string("id")),
+                    otherProfile = recipient,
+                    sentByMe = true
+                )
+                recipient.id -> FriendRequest(
+                    id = checkNotNull(relationship.string("id")),
+                    otherProfile = requester,
+                    sentByMe = false
+                )
+                else -> error("Friend request response did not include the requested profile.")
+            }
+        }
+    }
+
     private fun JsonObject.toProfile() = Profile(
         id = checkNotNull(string("id")),
         handle = checkNotNull(string("handle")),
@@ -111,6 +181,9 @@ class SupabaseFriendRepository(
         const val UNIQUE_VIOLATION = "23505"
         const val PROFILE_SELECT =
             "requester:profiles!friendships_requester_id_fkey(id,handle,display_name,bio)," +
+                "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio)"
+        const val REQUEST_SELECT =
+            "id,requester:profiles!friendships_requester_id_fkey(id,handle,display_name,bio)," +
                 "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio)"
     }
 }

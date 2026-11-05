@@ -38,7 +38,8 @@ which counts how much of our code is ai generated
   Koin wiring, and the Desk and compose UI.
 
 - Used GitHub Copilot to write SQL for creating the friends table (for issue #28), add a friend picker
-  to the letter writing screen, add reusable friend-request domain logic. AI also helped in creating the data repository classes.
+  to the letter writing screen, add reusable friend-request domain logic.
+  AI also helped in creating the data repository classes.
 
 ## Priyanshi
 

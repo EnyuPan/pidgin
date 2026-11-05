@@ -7,6 +7,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -15,6 +16,49 @@ import kotlinx.coroutines.test.runTest
 class SupabaseFriendRepositoryTest {
     private val session = object : SupabaseSession {
         override val accessToken: String? = "test-token"
+    }
+
+    @Test
+    fun `friend request inserts pending relationship with signed in token`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Post, request.method)
+                assertEquals("/rest/v1/friendships", request.url.encodedPath)
+                assertEquals("return=minimal", request.headers["Prefer"])
+                assertEquals("Bearer test-token", request.headers["Authorization"])
+                assertEquals(
+                    """{"requester_id":"me","recipient_id":"friend","status":"pending"}""",
+                    (request.body as TextContent).text
+                )
+                respond("", HttpStatusCode.Created)
+            }
+        )
+
+        client.use {
+            SupabaseFriendRepository(client, session).createFriendRequest("me", "friend")
+        }
+    }
+
+    @Test
+    fun `duplicate friendship is reported clearly`() = runTest {
+        val client = HttpClient(
+            MockEngine {
+                respond(
+                    """{"code":"23505","message":"duplicate key"}""",
+                    HttpStatusCode.Conflict
+                )
+            }
+        )
+
+        client.use {
+            val error = assertFailsWith<IllegalStateException> {
+                SupabaseFriendRepository(client, session).createFriendRequest("me", "friend")
+            }
+            assertEquals(
+                "A friend request is already pending, or you are already friends.",
+                error.message
+            )
+        }
     }
 
     @Test

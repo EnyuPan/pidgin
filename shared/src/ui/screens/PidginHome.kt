@@ -12,13 +12,14 @@ import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
+import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
-enum class HomeScreen { Desk, Sky, Dovecote, Write }
+enum class HomeScreen { Desk, Sky, Dovecote, Write, AddFriend }
 
 /**
  * The signed-in app: the three main screens behind the bottom bar, plus writing a letter.
@@ -64,6 +65,10 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             email = email,
             friends = friendState,
             onRefreshFriends = friends::load,
+            onAddFriend = {
+                friends.clearRequestMessage()
+                screen = HomeScreen.AddFriend
+            },
             onSignOut = onSignOut,
             onTabSelected = openTab
         )
@@ -78,6 +83,12 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 screen = HomeScreen.Desk
             },
             onSend = letters::send
+        )
+
+        HomeScreen.AddFriend -> AddFriendScreen(
+            state = friendState,
+            onBack = { screen = HomeScreen.Dovecote },
+            onSendRequest = friends::sendRequest
         )
     }
 }

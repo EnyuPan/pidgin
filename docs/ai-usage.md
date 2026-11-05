@@ -37,8 +37,8 @@ which counts how much of our code is ai generated
 - Used GitHub Copilot to add (for issues #26 and #36) letter domain/use-case code, the Ktor Supabase repository,
   Koin wiring, and the Desk and compose UI.
 
-- Used GitHub Copilot to write SQL for creating the friends table (for issue #28) and add a friend picker
-  to the letter writing screen.
+- Used GitHub Copilot to write SQL for creating the friends table (for issue #28), add a friend picker
+  to the letter writing screen, add reusable friend-request domain logic. AI also helped in creating the data repository classes.
 
 ## Priyanshi
 

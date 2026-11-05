@@ -9,16 +9,20 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 class SupabaseFriendRepository(
     private val client: HttpClient,
@@ -37,12 +41,40 @@ class SupabaseFriendRepository(
         return rows(response, profileId)
     }
 
+    override suspend fun createFriendRequest(requesterId: String, recipientId: String) {
+        val response = client.post(friendshipsUrl) {
+            signedIn()
+            header("Prefer", "return=minimal")
+            setBody(
+                buildJsonObject {
+                    put("requester_id", requesterId)
+                    put("recipient_id", recipientId)
+                    put("status", "pending")
+                }.toString()
+            )
+        }
+        val body = response.bodyAsText()
+        check(response.status.value in 200..299) {
+            when {
+                errorCode(body) == UNIQUE_VIOLATION ->
+                    "A friend request is already pending, or you are already friends."
+                response.status.value == 401 || response.status.value == 403 ->
+                    "Your session has expired. Sign in again."
+                else -> "Could not send the friend request. Check your connection and try again."
+            }
+        }
+    }
+
     private fun HttpRequestBuilder.signedIn() {
         val token = checkNotNull(session.accessToken) { "Sign in first." }
         header("apikey", SupabaseConfig.PUBLISHABLE_KEY)
         header("Authorization", "Bearer $token")
         contentType(ContentType.Application.Json)
     }
+
+    private fun errorCode(body: String) = runCatching {
+        Json.parseToJsonElement(body).jsonObject.string("code")
+    }.getOrNull()
 
     private suspend fun rows(response: HttpResponse, profileId: String): List<Profile> {
         val body = response.bodyAsText()
@@ -76,6 +108,7 @@ class SupabaseFriendRepository(
     private fun JsonObject.string(key: String) = this[key]?.jsonPrimitive?.contentOrNull
 
     private companion object {
+        const val UNIQUE_VIOLATION = "23505"
         const val PROFILE_SELECT =
             "requester:profiles!friendships_requester_id_fkey(id,handle,display_name,bio)," +
                 "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio)"

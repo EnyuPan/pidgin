@@ -74,6 +74,7 @@ fun DovecoteScreen(
     email: String,
     friends: FriendUiState,
     onRefreshFriends: () -> Unit,
+    onAddFriend: () -> Unit,
     onSignOut: () -> Unit,
     onTabSelected: (Tab) -> Unit
 ) {
@@ -101,7 +102,47 @@ fun DovecoteScreen(
                 PidginButton("Sign out", onClick = onSignOut, style = PidginButtonStyle.Outlined)
             }
             FriendList(friends, onRefreshFriends)
+            PidginButton("Add friend by handle", onClick = onAddFriend)
             StatusMessage(state.message)
+        }
+    }
+}
+
+@Composable
+fun AddFriendScreen(
+    state: FriendUiState,
+    onBack: () -> Unit,
+    onSendRequest: (String) -> Unit
+) {
+    var handle by remember { mutableStateOf("") }
+    val colors = PidginTheme.colors
+    PaperScreen {
+        TextAction("Back to the Dovecote", onClick = onBack)
+        Text("Add a friend", style = MaterialTheme.typography.headlineMedium, color = colors.ink)
+        OutlinedTextField(
+            value = handle,
+            onValueChange = { handle = it },
+            label = { Text("Username") },
+            prefix = { Text("@") },
+            singleLine = true,
+            enabled = !state.requestSending,
+            modifier = Modifier.fillMaxWidth()
+        )
+        PidginButton(
+            text = if (state.requestSending) "Sending request..." else "Send friend request",
+            onClick = { onSendRequest(handle) },
+            enabled = !state.requestSending && handle.isNotBlank()
+        )
+        state.requestMessage?.let { message ->
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (message.startsWith("Friend request sent")) {
+                    colors.ink2
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
         }
     }
 }

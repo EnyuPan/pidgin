@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequest
+import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
@@ -27,6 +30,7 @@ import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 
 /**
@@ -71,6 +75,12 @@ fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
 fun DovecoteScreen(
     viewModel: ProfileViewModel,
     email: String,
+    friends: FriendUiState,
+    onRefreshFriends: () -> Unit,
+    onAddFriend: () -> Unit,
+    onRespondToRequest: (FriendRequest, FriendRequestResponse) -> Unit,
+    onRemoveFriend: (Profile) -> Unit,
+    onWithdrawRequest: (FriendRequest) -> Unit,
     onSignOut: () -> Unit,
     onTabSelected: (Tab) -> Unit
 ) {
@@ -97,7 +107,170 @@ fun DovecoteScreen(
                 )
                 PidginButton("Sign out", onClick = onSignOut, style = PidginButtonStyle.Outlined)
             }
+            FriendList(friends, onRefreshFriends, onRemoveFriend)
+            PidginButton("Add friend by handle", onClick = onAddFriend)
+            PendingFriendRequests(
+                friends,
+                onRefreshFriends,
+                onRespondToRequest,
+                onWithdrawRequest
+            )
+            friends.relationshipMessage?.let { message ->
+                Text(message, color = MaterialTheme.colorScheme.error)
+            }
             StatusMessage(state.message)
+        }
+    }
+}
+
+@Composable
+fun AddFriendScreen(state: FriendUiState, onBack: () -> Unit, onSendRequest: (String) -> Unit) {
+    var handle by remember { mutableStateOf("") }
+    val colors = PidginTheme.colors
+    PaperScreen {
+        TextAction("Back to the Dovecote", onClick = onBack)
+        Text("Add a friend", style = MaterialTheme.typography.headlineMedium, color = colors.ink)
+        OutlinedTextField(
+            value = handle,
+            onValueChange = { handle = it },
+            label = { Text("Username") },
+            prefix = { Text("@") },
+            singleLine = true,
+            enabled = !state.requestSending,
+            modifier = Modifier.fillMaxWidth()
+        )
+        PidginButton(
+            text = if (state.requestSending) "Sending request..." else "Send friend request",
+            onClick = { onSendRequest(handle) },
+            enabled = !state.requestSending && handle.isNotBlank()
+        )
+        state.requestMessage?.let { message ->
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (message.startsWith("Friend request sent")) {
+                    colors.ink2
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FriendList(state: FriendUiState, onRefresh: () -> Unit, onRemove: (Profile) -> Unit) {
+    val colors = PidginTheme.colors
+    Text("Friends", style = MaterialTheme.typography.titleLarge, color = colors.ink)
+    when {
+        state.loading && state.friends.isEmpty() -> {
+            Text("Loading your friends...", color = colors.ink2)
+        }
+        state.message != null -> {
+            Text(state.message, color = MaterialTheme.colorScheme.error)
+            PidginButton(
+                "Retry loading friends",
+                onClick = onRefresh,
+                enabled = !state.loading
+            )
+        }
+        state.friends.isEmpty() -> {
+            Text("No accepted friends yet.", color = colors.ink2)
+        }
+        else -> {
+            state.friends.forEach { friend ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "${friend.displayName} (@${friend.handle})",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PidginButton(
+                        text = if (state.removingFriendId == friend.id) {
+                            "Removing..."
+                        } else {
+                            "Remove friend"
+                        },
+                        onClick = { onRemove(friend) },
+                        style = PidginButtonStyle.Outlined,
+                        enabled = state.removingFriendId == null &&
+                            state.respondingRequestId == null &&
+                            !state.loading
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendingFriendRequests(
+    state: FriendUiState,
+    onRefresh: () -> Unit,
+    onRespond: (FriendRequest, FriendRequestResponse) -> Unit,
+    onWithdraw: (FriendRequest) -> Unit
+) {
+    val colors = PidginTheme.colors
+    Text("Pending friend requests", style = MaterialTheme.typography.titleLarge, color = colors.ink)
+    OutlinedButton(onClick = onRefresh, enabled = !state.loading) {
+        Text(if (state.loading) "Refreshing requests..." else "Refresh requests")
+    }
+    if (state.loading && state.pendingRequests.isEmpty()) {
+        Text("Loading requests...", color = colors.ink2)
+    } else if (state.pendingRequests.isEmpty() && state.requestListMessage == null) {
+        Text("No pending requests.", color = colors.ink2)
+    }
+
+    state.requestListMessage?.let { message ->
+        Text(message, color = MaterialTheme.colorScheme.error)
+    }
+
+    state.pendingRequests.forEach { request ->
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (request.sentByMe) {
+                    "${request.otherProfile.displayName} (@${request.otherProfile.handle}) · Pending"
+                } else {
+                    "${request.otherProfile.displayName} (@${request.otherProfile.handle})"
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.ink
+            )
+            if (request.sentByMe) {
+                PidginButton(
+                    text = if (state.respondingRequestId == request.id) {
+                        "Withdrawing..."
+                    } else {
+                        "Withdraw request"
+                    },
+                    onClick = { onWithdraw(request) },
+                    style = PidginButtonStyle.Outlined,
+                    enabled = state.respondingRequestId == null &&
+                        state.removingFriendId == null &&
+                        !state.loading
+                )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PidginButton(
+                        text = "Accept",
+                        onClick = {
+                            onRespond(request, FriendRequestResponse.Accept)
+                        },
+                        enabled = state.respondingRequestId == null && !state.loading
+                    )
+                    PidginButton(
+                        text = "Decline",
+                        onClick = {
+                            onRespond(request, FriendRequestResponse.Decline)
+                        },
+                        enabled = state.respondingRequestId == null && !state.loading
+                    )
+                }
+            }
         }
     }
 }

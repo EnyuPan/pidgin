@@ -21,6 +21,7 @@ create table public.letters (
   written_at timestamptz not null,
   sent_at timestamptz not null default now(),
   arrives_at timestamptz not null,
+  read_at timestamptz,
   created_at timestamptz not null default now(),
 
   origin_id text not null,
@@ -59,6 +60,7 @@ grant update (handle, display_name, bio)
   on public.profiles to authenticated;
 
 grant select, insert on public.letters to authenticated;
+grant update (read_at) on public.letters to authenticated;
 
 
 -- PROFILES
@@ -102,6 +104,21 @@ using (
     recipient_id = (select auth.uid())
     and arrives_at <= now()
   )
+);
+
+-- Recipients can mark an arrived letter as read, but cannot change other letter fields.
+create policy "Mark arrived letters read"
+on public.letters for update
+to authenticated
+using (
+  recipient_id = (select auth.uid())
+  and arrives_at <= now()
+)
+with check (
+  recipient_id = (select auth.uid())
+  and arrives_at <= now()
+  and read_at is not null
+  and read_at <= now()
 );
 
 commit;

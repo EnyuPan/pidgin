@@ -1,5 +1,6 @@
 package ca.uwaterloo.cs346.pidgin.ui.letter
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -90,7 +92,22 @@ fun LetterDeskScreen(
                 letters = state.received,
                 emptyText = if (state.loading) "Loading your letters..." else "Nothing has landed yet."
             ) { letter ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (letter.isUnread) colors.paper2 else colors.paper
+                        )
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (letter.isUnread) {
+                        Text(
+                            "UNREAD",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.seal
+                        )
+                    }
                     Text(
                         "From ${letter.senderName}, ${letter.origin.name}",
                         style = MaterialTheme.typography.titleMedium,

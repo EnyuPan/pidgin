@@ -112,6 +112,7 @@ class SupabaseLetterRepository(
             writtenAt = Instant.parse(checkNotNull(string("written_at"))),
             sentAt = Instant.parse(checkNotNull(string("sent_at"))),
             arrivesAt = Instant.parse(checkNotNull(string("arrives_at"))),
+            readAt = string("read_at")?.let { Instant.parse(it) },
             origin = Place(
                 id = checkNotNull(string("origin_id")),
                 name = checkNotNull(string("origin_name")),

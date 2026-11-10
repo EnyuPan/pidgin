@@ -24,8 +24,12 @@ data class Letter(
     val arrivesAt: Instant,
     val origin: Place,
     val destination: Place,
-    val distanceKm: Double
-)
+    val distanceKm: Double,
+    val readAt: Instant? = null
+) {
+    val isUnread: Boolean
+        get() = readAt == null
+}
 
 interface LetterRepository {
     suspend fun send(letter: Letter): Letter

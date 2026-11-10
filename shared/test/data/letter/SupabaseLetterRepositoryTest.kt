@@ -10,7 +10,9 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
 
@@ -64,6 +66,27 @@ class SupabaseLetterRepositoryTest {
             assertEquals("Sender", letters.single().senderName)
             assertEquals("A letter", letters.single().body)
             assertEquals("Toronto", letters.single().destination.name)
+            assertEquals(null, letters.single().readAt)
+            assertTrue(letters.single().isUnread)
+        }
+    }
+
+    @Test
+    fun `received letters map read timestamp`() = runTest {
+        val readAt = "2026-10-22T14:00:00Z"
+        val readRow = row.replace(
+            "\"distance_km\":94.2,",
+            "\"distance_km\":94.2,\n\"read_at\":\"$readAt\","
+        )
+        val client = HttpClient(MockEngine { respond(readRow) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertEquals(Instant.parse(readAt), letter.readAt)
+            assertFalse(letter.isUnread)
         }
     }
 

@@ -26,6 +26,14 @@ class LetterUseCases(
         return letters.receivedBy(recipient.id, clock.now())
     }
 
+    suspend fun markRead(letterId: String): Instant {
+        require(letterId.isNotBlank()) { "A letter must be selected." }
+        val recipient = checkNotNull(profiles.myProfile()) { "Set up your dovecote first." }
+        val readAt = clock.now()
+        letters.markRead(letterId, recipient.id, readAt)
+        return readAt
+    }
+
     suspend fun send(
         recipientHandle: String,
         body: String,

@@ -8,10 +8,12 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
@@ -87,6 +89,28 @@ class SupabaseLetterRepositoryTest {
 
             assertEquals(Instant.parse(readAt), letter.readAt)
             assertFalse(letter.isUnread)
+        }
+    }
+
+    @Test
+    fun `mark read updates only the selected unread letter for its recipient`() = runTest {
+        val readAt = Instant.parse("2026-10-22T14:00:00Z")
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(HttpMethod.Patch, request.method)
+                assertEquals("/rest/v1/letters", request.url.encodedPath)
+                assertEquals("eq.letter-1", request.url.parameters["id"])
+                assertEquals("eq.recipient-id", request.url.parameters["recipient_id"])
+                assertEquals("is.null", request.url.parameters["read_at"])
+                assertEquals("return=minimal", request.headers["Prefer"])
+                val body = assertIs<TextContent>(request.body)
+                assertTrue(body.text.contains("\"read_at\":\"$readAt\""))
+                respond("", HttpStatusCode.NoContent)
+            }
+        )
+
+        client.use {
+            SupabaseLetterRepository(client, session).markRead("letter-1", "recipient-id", readAt)
         }
     }
 

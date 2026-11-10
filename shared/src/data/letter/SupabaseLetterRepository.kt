@@ -10,6 +10,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -58,6 +59,23 @@ class SupabaseLetterRepository(
             parameter("arrives_at", "lte.$now")
             parameter("order", "arrives_at.desc")
         }.let { rows(it) }
+
+    override suspend fun markRead(letterId: String, profileId: String, readAt: Instant) {
+        val response = client.patch(lettersUrl) {
+            signedIn()
+            parameter("id", "eq.$letterId")
+            parameter("recipient_id", "eq.$profileId")
+            parameter("read_at", "is.null")
+            header("Prefer", "return=minimal")
+            setBody(buildJsonObject { put("read_at", readAt.toString()) }.toString())
+        }
+        check(response.status.value in 200..299) {
+            when (response.status.value) {
+                401, 403 -> "Your session has expired. Sign in again."
+                else -> "Could not mark this letter as read. Check your connection and try again."
+            }
+        }
+    }
 
     private fun HttpRequestBuilder.signedIn() {
         val token = checkNotNull(session.accessToken) { "Sign in first." }

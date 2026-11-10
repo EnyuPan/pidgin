@@ -8,9 +8,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
+import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
+import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDetailScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
@@ -20,7 +22,7 @@ import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
-enum class HomeScreen { Desk, Sky, Dovecote, Write, AddFriend }
+enum class HomeScreen { Desk, Sky, Dovecote, Write, AddFriend, LetterDetail }
 
 /**
  * The signed-in app: the three main screens behind the bottom bar, plus writing a letter.
@@ -42,6 +44,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     val friends: FriendViewModel = koinViewModel(key = "friends:${signedInProfile.id}")
     val friendState by friends.state.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
+    var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
     val openTab: (Tab) -> Unit = { screen = it.toHomeScreen() }
 
     when (screen) {
@@ -50,6 +53,11 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 state = letterState,
                 onWriteLetter = { screen = HomeScreen.Write },
                 onRefresh = letters::refresh,
+                onOpenLetter = { letter ->
+                    selectedLetterId = letter.id
+                    screen = HomeScreen.LetterDetail
+                    letters.markRead(letter.id)
+                },
                 onTabSelected = openTab
             )
         }
@@ -93,6 +101,17 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             state = friendState,
             onBack = { screen = HomeScreen.Dovecote },
             onSendRequest = friends::sendRequest
+        )
+
+        HomeScreen.LetterDetail -> LetterDetailScreen(
+            letter = letterState.received.firstOrNull { it.id == selectedLetterId },
+            state = letterState,
+            onBack = {
+                selectedLetterId = null
+                letters.clearMessage()
+                screen = HomeScreen.Desk
+            },
+            onMarkRead = letters::markRead
         )
     }
 }

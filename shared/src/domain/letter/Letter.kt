@@ -35,6 +35,7 @@ interface LetterRepository {
     suspend fun send(letter: Letter): Letter
     suspend fun sentBy(profileId: String): List<Letter>
     suspend fun receivedBy(profileId: String, now: Instant): List<Letter>
+    suspend fun markRead(letterId: String, profileId: String, readAt: Instant)
 }
 
 val letterPlaces = listOf(

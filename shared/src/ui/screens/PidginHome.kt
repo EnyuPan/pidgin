@@ -18,6 +18,7 @@ import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDetailScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
+import ca.uwaterloo.cs346.pidgin.ui.letter.TemplatePickerScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
 import ca.uwaterloo.cs346.pidgin.ui.notification.FriendRequestNotificationScreen
 import ca.uwaterloo.cs346.pidgin.ui.notification.InAppNotification
@@ -27,11 +28,14 @@ import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
-enum class HomeScreen { Desk, Sky, Dovecote, Write, AddFriend, LetterDetail }
+enum class HomeScreen { Desk, Sky, Dovecote, ChooseTemplate, Write, AddFriend, LetterDetail }
 
 /**
  * The signed-in app: the three main screens behind the bottom bar, plus writing a letter.
@@ -64,6 +68,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     }
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the chosen template put on the paper; blank when starting from a blank page.
+    var writePrefill by rememberSaveable { mutableStateOf("") }
     var dismissedNotificationIds by remember { mutableStateOf(emptySet<String>()) }
     val notification = if (screen == HomeScreen.Desk &&
         !letterState.loading &&
@@ -116,7 +122,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             HomeScreen.Desk -> {
                 LetterDeskScreen(
                     state = letterState,
-                    onWriteLetter = { screen = HomeScreen.Write },
+                    onWriteLetter = { screen = HomeScreen.ChooseTemplate },
                     onRefresh = letters::refresh,
                     onOpenLetter = { letter ->
                         selectedLetterId = letter.id
@@ -150,7 +156,22 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onTabSelected = openTab
             )
 
+            HomeScreen.ChooseTemplate -> TemplatePickerScreen(
+                onBack = { screen = HomeScreen.Desk },
+                onChooseTemplate = { template ->
+                    writePrefill = template.prefill(
+                        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                    )
+                    screen = HomeScreen.Write
+                },
+                onStartBlank = {
+                    writePrefill = ""
+                    screen = HomeScreen.Write
+                }
+            )
+
             HomeScreen.Write -> WriteLetterScreen(
+                initialBody = writePrefill,
                 state = letterState,
                 friends = friendState,
                 onRefreshFriends = friends::load,

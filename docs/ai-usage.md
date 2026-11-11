@@ -26,6 +26,11 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to add letter templates for issue #22: the "Begin with a template"
+  picker from the wireframes (docs/wire-vellum.png, screen 4), the built-in templates with
+  date-and-time stamp, greeting and sign-off pre-filled on the paper, and tests for the
+  template prefill wording.
+
 - Used Claude Code to build the rough Desk for issue #20 in the style of the wireframes
   (docs/wire-vellum.png): the Vellum and Midnight palettes, Cormorant Garamond and Pinyon
   Script fonts, the Desk with today's date, greeting, Write a letter button and empty

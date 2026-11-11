@@ -222,10 +222,11 @@ fun WriteLetterScreen(
     friends: FriendUiState,
     onRefreshFriends: () -> Unit,
     onBack: () -> Unit,
-    onSend: (String, String, Place, Place) -> Unit
+    onSend: (String, String, Place, Place) -> Unit,
+    initialBody: String = ""
 ) {
     var recipientHandle by rememberSaveable { mutableStateOf("") }
-    var body by rememberSaveable { mutableStateOf("") }
+    var body by rememberSaveable { mutableStateOf(initialBody) }
     var originId by rememberSaveable { mutableStateOf(letterPlaces.first().id) }
     var destinationId by rememberSaveable { mutableStateOf(letterPlaces.first().id) }
     val origin = letterPlaces.first { it.id == originId }

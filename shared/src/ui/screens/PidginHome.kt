@@ -1,12 +1,16 @@
 package ca.uwaterloo.cs346.pidgin.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
@@ -15,10 +19,15 @@ import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDetailScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
+import ca.uwaterloo.cs346.pidgin.ui.notification.FriendRequestNotificationScreen
+import ca.uwaterloo.cs346.pidgin.ui.notification.InAppNotification
+import ca.uwaterloo.cs346.pidgin.ui.notification.LetterArrivedNotificationScreen
+import ca.uwaterloo.cs346.pidgin.ui.notification.nextInAppNotification
 import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
@@ -43,76 +52,133 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     val letterState by letters.state.collectAsStateWithLifecycle()
     val friends: FriendViewModel = koinViewModel(key = "friends:${signedInProfile.id}")
     val friendState by friends.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(signedInProfile.id, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(NOTIFICATION_REFRESH_INTERVAL_MILLIS)
+                letters.refresh()
+                friends.load()
+            }
+        }
+    }
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
+    var dismissedNotificationIds by remember { mutableStateOf(emptySet<String>()) }
+    val notification = if (screen == HomeScreen.Desk &&
+        !letterState.loading &&
+        !friendState.loading
+    ) {
+        nextInAppNotification(
+            letters = if (letterState.message == null) letterState.received else emptyList(),
+            friendRequests = if (friendState.requestListMessage == null) {
+                friendState.pendingRequests
+            } else {
+                emptyList()
+            },
+            dismissedIds = dismissedNotificationIds
+        )
+    } else {
+        null
+    }
     val openTab: (Tab) -> Unit = { screen = it.toHomeScreen() }
 
-    when (screen) {
-        HomeScreen.Desk -> {
-            LetterDeskScreen(
-                state = letterState,
-                onWriteLetter = { screen = HomeScreen.Write },
-                onRefresh = letters::refresh,
-                onOpenLetter = { letter ->
-                    selectedLetterId = letter.id
+    when {
+        notification is InAppNotification.LetterArrived -> {
+            LetterArrivedNotificationScreen(
+                letter = notification.letter,
+                onOpenLetter = {
+                    dismissedNotificationIds += notification.id
+                    selectedLetterId = notification.letter.id
                     screen = HomeScreen.LetterDetail
-                    letters.markRead(letter.id)
+                    letters.markRead(notification.letter.id)
                 },
-                onTabSelected = openTab
+                onLater = {
+                    dismissedNotificationIds += notification.id
+                }
             )
         }
 
-        HomeScreen.Sky -> PlaceholderScreen(
-            title = "The sky",
-            description = "Your pigeons in flight, and everyone else's, on an ink-line map.",
-            tab = Tab.Sky,
-            onTabSelected = openTab
-        )
+        notification is InAppNotification.FriendRequestReceived -> {
+            FriendRequestNotificationScreen(
+                request = notification.request,
+                onViewRequest = {
+                    dismissedNotificationIds += notification.id
+                    screen = HomeScreen.Dovecote
+                },
+                onLater = {
+                    dismissedNotificationIds += notification.id
+                }
+            )
+        }
 
-        HomeScreen.Dovecote -> DovecoteScreen(
-            viewModel = profile,
-            email = email,
-            friends = friendState,
-            onRefreshFriends = friends::load,
-            onAddFriend = {
-                friends.clearRequestMessage()
-                screen = HomeScreen.AddFriend
-            },
-            onRespondToRequest = friends::respondToRequest,
-            onRemoveFriend = friends::removeFriend,
-            onWithdrawRequest = friends::withdrawRequest,
-            onSignOut = onSignOut,
-            onTabSelected = openTab
-        )
+        else -> when (screen) {
+            HomeScreen.Desk -> {
+                LetterDeskScreen(
+                    state = letterState,
+                    onWriteLetter = { screen = HomeScreen.Write },
+                    onRefresh = letters::refresh,
+                    onOpenLetter = { letter ->
+                        selectedLetterId = letter.id
+                        screen = HomeScreen.LetterDetail
+                        letters.markRead(letter.id)
+                    },
+                    onTabSelected = openTab
+                )
+            }
 
-        HomeScreen.Write -> WriteLetterScreen(
-            state = letterState,
-            friends = friendState,
-            onRefreshFriends = friends::load,
-            onBack = {
-                letters.clearSentResult()
-                letters.clearMessage()
-                screen = HomeScreen.Desk
-            },
-            onSend = letters::send
-        )
+            HomeScreen.Sky -> PlaceholderScreen(
+                title = "The sky",
+                description = "Your pigeons in flight, and everyone else's, on an ink-line map.",
+                tab = Tab.Sky,
+                onTabSelected = openTab
+            )
 
-        HomeScreen.AddFriend -> AddFriendScreen(
-            state = friendState,
-            onBack = { screen = HomeScreen.Dovecote },
-            onSendRequest = friends::sendRequest
-        )
+            HomeScreen.Dovecote -> DovecoteScreen(
+                viewModel = profile,
+                email = email,
+                friends = friendState,
+                onRefreshFriends = friends::load,
+                onAddFriend = {
+                    friends.clearRequestMessage()
+                    screen = HomeScreen.AddFriend
+                },
+                onRespondToRequest = friends::respondToRequest,
+                onRemoveFriend = friends::removeFriend,
+                onWithdrawRequest = friends::withdrawRequest,
+                onSignOut = onSignOut,
+                onTabSelected = openTab
+            )
 
-        HomeScreen.LetterDetail -> LetterDetailScreen(
-            letter = letterState.received.firstOrNull { it.id == selectedLetterId },
-            state = letterState,
-            onBack = {
-                selectedLetterId = null
-                letters.clearMessage()
-                screen = HomeScreen.Desk
-            },
-            onMarkRead = letters::markRead
-        )
+            HomeScreen.Write -> WriteLetterScreen(
+                state = letterState,
+                friends = friendState,
+                onRefreshFriends = friends::load,
+                onBack = {
+                    letters.clearSentResult()
+                    letters.clearMessage()
+                    screen = HomeScreen.Desk
+                },
+                onSend = letters::send
+            )
+
+            HomeScreen.AddFriend -> AddFriendScreen(
+                state = friendState,
+                onBack = { screen = HomeScreen.Dovecote },
+                onSendRequest = friends::sendRequest
+            )
+
+            HomeScreen.LetterDetail -> LetterDetailScreen(
+                letter = letterState.received.firstOrNull { it.id == selectedLetterId },
+                state = letterState,
+                onBack = {
+                    selectedLetterId = null
+                    letters.clearMessage()
+                    screen = HomeScreen.Desk
+                },
+                onMarkRead = letters::markRead
+            )
+        }
     }
 }
 
@@ -121,3 +187,5 @@ private fun Tab.toHomeScreen(): HomeScreen = when (this) {
     Tab.Sky -> HomeScreen.Sky
     Tab.Dovecote -> HomeScreen.Dovecote
 }
+
+private const val NOTIFICATION_REFRESH_INTERVAL_MILLIS = 10_000L

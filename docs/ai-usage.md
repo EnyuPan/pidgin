@@ -41,6 +41,11 @@ which counts how much of our code is ai generated
   to the letter writing screen, add reusable friend-request domain logic.
   AI also helped in creating the data repository classes.
 
+- Used GitHub Copilot to create a plan for adding notifications for new letters and friend requests.
+
+- Used GitHub Copilot to design the in-app notification logic and implement foreground refreshing for 
+  notifications using a repeat on lifecycle loop.
+
 ## Priyanshi
 
 - Used Claude Code to set up the Kotlin Toolchain locally on Windows and to create the

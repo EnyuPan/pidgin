@@ -26,6 +26,10 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to add exporting letters to other apps: an expect/actual share hook
+  (Android share sheet, desktop clipboard), a plain-text letter format with tests, a
+  Share action on the letter detail screen and an Export button while writing.
+
 - Used Claude Code to add username search when addressing a letter: a prefix search on
   profiles in the data layer, search use cases with input cleaning, a debounced
   suggestion list under the recipient field, and tests for the search request and the

@@ -13,7 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.shareText
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
+import ca.uwaterloo.cs346.pidgin.ui.format.LetterShareFormats
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDetailScreen
@@ -183,7 +185,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 },
                 onSend = letters::send,
                 onSearchRecipients = letters::searchRecipients,
-                onClearRecipientMatches = letters::clearRecipientMatches
+                onClearRecipientMatches = letters::clearRecipientMatches,
+                onExport = { body -> shareText("A letter", body) }
             )
 
             HomeScreen.AddFriend -> AddFriendScreen(
@@ -200,7 +203,13 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     letters.clearMessage()
                     screen = HomeScreen.Desk
                 },
-                onMarkRead = letters::markRead
+                onMarkRead = letters::markRead,
+                onExport = { letter ->
+                    shareText(
+                        LetterShareFormats.shareTitle(letter),
+                        LetterShareFormats.shareText(letter, TimeZone.currentSystemDefault())
+                    )
+                }
             )
         }
     }

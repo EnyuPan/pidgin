@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
@@ -37,6 +38,7 @@ import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
+import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
@@ -136,8 +138,10 @@ fun LetterDetailScreen(
     letter: Letter?,
     state: LetterUiState,
     onBack: () -> Unit,
-    onMarkRead: (String) -> Unit
+    onMarkRead: (String) -> Unit,
+    onExport: (Letter) -> ShareResult = { ShareResult.Shared }
 ) {
+    var exportNote by remember { mutableStateOf<String?>(null) }
     PaperScreen {
         TextAction("Back to the Desk", onClick = onBack)
         if (letter == null) {
@@ -168,6 +172,24 @@ fun LetterDetailScreen(
                     color = PidginTheme.colors.ink,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Rule()
+                TextAction(
+                    "Share this letter",
+                    onClick = {
+                        exportNote = when (onExport(letter)) {
+                            ShareResult.Shared -> null
+                            ShareResult.CopiedToClipboard ->
+                                "Copied to your clipboard. Paste it anywhere."
+                        }
+                    }
+                )
+                exportNote?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PidginTheme.colors.ink2
+                    )
+                }
                 state.readMessage
                     ?.takeIf { state.readMessageLetterId == letter.id }
                     ?.let { message ->
@@ -225,8 +247,10 @@ fun WriteLetterScreen(
     onSend: (String, String, Place, Place) -> Unit,
     onSearchRecipients: (String) -> Unit = {},
     onClearRecipientMatches: () -> Unit = {},
+    onExport: (String) -> ShareResult = { ShareResult.Shared },
     initialBody: String = ""
 ) {
+    var exportNote by remember { mutableStateOf<String?>(null) }
     var recipientHandle by rememberSaveable { mutableStateOf("") }
     var body by rememberSaveable { mutableStateOf(initialBody) }
     var originId by rememberSaveable { mutableStateOf(letterPlaces.first().id) }
@@ -289,11 +313,32 @@ fun WriteLetterScreen(
             minLines = 5
         )
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        PidginButton(
-            text = if (state.sending) "Sending..." else "Send by pigeon",
-            onClick = { onSend(recipientHandle, body, origin, destination) },
-            enabled = !state.sending && recipientHandle.isNotBlank() && body.isNotBlank()
-        )
+        exportNote?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = PidginTheme.colors.ink2)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PidginButton(
+                text = if (state.sending) "Sending..." else "Send by pigeon",
+                onClick = { onSend(recipientHandle, body, origin, destination) },
+                enabled = !state.sending && recipientHandle.isNotBlank() && body.isNotBlank()
+            )
+            PidginButton(
+                text = "Export",
+                style = PidginButtonStyle.Outlined,
+                onClick = {
+                    exportNote = when (onExport(body)) {
+                        ShareResult.Shared -> null
+                        ShareResult.CopiedToClipboard ->
+                            "Copied to your clipboard. Paste it anywhere."
+                    }
+                },
+                enabled = body.isNotBlank()
+            )
+        }
     }
 }
 

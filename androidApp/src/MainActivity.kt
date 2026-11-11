@@ -11,6 +11,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Shared code launches the share sheet from this context.
+        ShareTextContext.applicationContext = applicationContext
         setContent {
             App()
         }

@@ -11,6 +11,17 @@ class ProfileUseCases(private val repository: ProfileRepository, private val aut
         return repository.findByHandle(cleanHandle)
     }
 
+    /**
+     * Pidgin users whose username starts with what was typed so far. Characters that can
+     * never appear in a handle mean no user can match, so the search skips the network.
+     */
+    suspend fun searchByHandle(query: String): List<Profile> {
+        val cleanPrefix = query.trim().removePrefix("@").lowercase()
+        if (cleanPrefix.isEmpty()) return emptyList()
+        if (!cleanPrefix.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }) return emptyList()
+        return repository.searchByHandle(cleanPrefix, MAX_SEARCH_RESULTS)
+    }
+
     suspend fun createProfile(handle: String, displayName: String, bio: String): Profile =
         repository.createProfile(validated(handle, displayName, bio))
 
@@ -36,6 +47,7 @@ class ProfileUseCases(private val repository: ProfileRepository, private val aut
 
     companion object {
         const val MAX_BIO_LENGTH = 160
+        const val MAX_SEARCH_RESULTS = 8
         private val HANDLE_PATTERN = Regex("^[a-z0-9_]{3,30}$")
     }
 }

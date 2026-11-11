@@ -11,12 +11,17 @@ import kotlinx.coroutines.test.runTest
 class ProfileUseCasesTest {
     private val signedInUser = MutableStateFlow<AuthUser?>(AuthUser("user-123", "a@b.com"))
     private val saved = mutableListOf<Profile>()
+    private val searchedPrefixes = mutableListOf<String>()
 
     private val profiles = ProfileUseCases(
         object : ProfileRepository {
             override suspend fun getProfile(id: String): Profile? = saved.find { it.id == id }
             override suspend fun findByHandle(handle: String): Profile? =
                 saved.find { it.handle == handle }
+            override suspend fun searchByHandle(handlePrefix: String, limit: Int): List<Profile> {
+                searchedPrefixes += handlePrefix
+                return saved.filter { it.handle.startsWith(handlePrefix) }.take(limit)
+            }
             override suspend fun createProfile(profile: Profile) = profile.also { saved += it }
             override suspend fun updateProfile(profile: Profile) = profile.also { saved += it }
         },
@@ -63,5 +68,24 @@ class ProfileUseCasesTest {
     fun `require sign in`() = runTest {
         signedInUser.value = null
         assertFailsWith<IllegalStateException> { profiles.myProfile() }
+    }
+
+    @Test
+    fun `search cleans the typed username before matching`() = runTest {
+        saved += Profile("pid-1", "pidgin", "Pidgin")
+        saved += Profile("pid-2", "pidgin_dev", "Pidgin Dev")
+
+        val matches = profiles.searchByHandle(" @PID ")
+
+        assertEquals(listOf("pidgin", "pidgin_dev"), matches.map { it.handle })
+        assertEquals(listOf("pid"), searchedPrefixes)
+    }
+
+    @Test
+    fun `search skips the network for blank or impossible usernames`() = runTest {
+        assertEquals(emptyList(), profiles.searchByHandle("   "))
+        assertEquals(emptyList(), profiles.searchByHandle("no spaces"))
+        assertEquals(emptyList(), profiles.searchByHandle("bad-handle"))
+        assertEquals(emptyList(), searchedPrefixes)
     }
 }

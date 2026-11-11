@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterUseCases
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -21,12 +24,14 @@ data class LetterUiState(
     val message: String? = null,
     val readMessage: String? = null,
     val readMessageLetterId: String? = null,
-    val sentLetterId: String? = null
+    val sentLetterId: String? = null,
+    val recipientMatches: List<Profile> = emptyList()
 )
 
 class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
     private val mutableState = MutableStateFlow(LetterUiState())
     val state = mutableState.asStateFlow()
+    private var recipientSearch: Job? = null
 
     init {
         refresh()
@@ -118,11 +123,41 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
         }
     }
 
+    /** Looks up usernames matching [query] as it is typed, after a short pause. */
+    fun searchRecipients(query: String) {
+        recipientSearch?.cancel()
+        if (query.isBlank()) {
+            mutableState.update { it.copy(recipientMatches = emptyList()) }
+            return
+        }
+        recipientSearch = viewModelScope.launch {
+            delay(RECIPIENT_SEARCH_DEBOUNCE_MILLIS)
+            val matches = try {
+                letters.searchRecipients(query)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Suggestions are a convenience; typing the full username still works.
+                emptyList()
+            }
+            mutableState.update { it.copy(recipientMatches = matches) }
+        }
+    }
+
+    fun clearRecipientMatches() {
+        recipientSearch?.cancel()
+        mutableState.update { it.copy(recipientMatches = emptyList()) }
+    }
+
     fun clearSentResult() {
         mutableState.update { it.copy(sentLetterId = null) }
     }
 
     fun clearMessage() {
         mutableState.update { it.copy(message = null) }
+    }
+
+    private companion object {
+        const val RECIPIENT_SEARCH_DEBOUNCE_MILLIS = 250L
     }
 }

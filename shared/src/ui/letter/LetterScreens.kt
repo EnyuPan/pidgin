@@ -223,6 +223,8 @@ fun WriteLetterScreen(
     onRefreshFriends: () -> Unit,
     onBack: () -> Unit,
     onSend: (String, String, Place, Place) -> Unit,
+    onSearchRecipients: (String) -> Unit = {},
+    onClearRecipientMatches: () -> Unit = {},
     initialBody: String = ""
 ) {
     var recipientHandle by rememberSaveable { mutableStateOf("") }
@@ -246,7 +248,10 @@ fun WriteLetterScreen(
         ) {
             OutlinedTextField(
                 value = recipientHandle,
-                onValueChange = { recipientHandle = it },
+                onValueChange = {
+                    recipientHandle = it
+                    onSearchRecipients(it)
+                },
                 label = { Text("Recipient's username") },
                 prefix = { Text("@") },
                 singleLine = true,
@@ -254,9 +259,20 @@ fun WriteLetterScreen(
             )
             FriendPicker(
                 state = friends,
-                onSelect = { recipientHandle = it.handle }
+                onSelect = {
+                    recipientHandle = it.handle
+                    onClearRecipientMatches()
+                }
             )
         }
+        RecipientMatches(
+            matches = state.recipientMatches,
+            typed = recipientHandle,
+            onSelect = {
+                recipientHandle = it.handle
+                onClearRecipientMatches()
+            }
+        )
         if (friends.message != null) {
             Text(friends.message, color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = onRefreshFriends, enabled = !friends.loading) {
@@ -278,6 +294,31 @@ fun WriteLetterScreen(
             onClick = { onSend(recipientHandle, body, origin, destination) },
             enabled = !state.sending && recipientHandle.isNotBlank() && body.isNotBlank()
         )
+    }
+}
+
+/**
+ * Usernames matching what was typed so far. Hidden once the field holds an exact match, so
+ * the list falls away as soon as a recipient is settled.
+ */
+@Composable
+private fun RecipientMatches(matches: List<Profile>, typed: String, onSelect: (Profile) -> Unit) {
+    val typedHandle = typed.trim().removePrefix("@").lowercase()
+    val open = matches.filterNot { it.handle == typedHandle }
+    if (typedHandle.isEmpty() || open.isEmpty()) return
+    Column {
+        open.forEach { profile ->
+            Text(
+                "${profile.displayName} (@${profile.handle})",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PidginTheme.colors.ink,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { onSelect(profile) }
+                    .padding(vertical = 8.dp)
+            )
+            Rule()
+        }
     }
 }
 

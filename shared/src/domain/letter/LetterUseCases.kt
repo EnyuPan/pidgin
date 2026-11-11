@@ -34,6 +34,9 @@ class LetterUseCases(
         return readAt
     }
 
+    /** Possible recipients whose username starts with what was typed so far. */
+    suspend fun searchRecipients(query: String) = profiles.searchByHandle(query)
+
     suspend fun send(
         recipientHandle: String,
         body: String,

@@ -49,6 +49,18 @@ class SupabaseProfileRepository(
         return rows(response).firstOrNull()
     }
 
+    override suspend fun searchByHandle(handlePrefix: String, limit: Int): List<Profile> {
+        val response = client.get(profilesUrl) {
+            signedIn()
+            // Underscores are literal in a handle but wildcards in a like pattern.
+            parameter("handle", "like.${handlePrefix.replace("_", "\\_")}*")
+            parameter("order", "handle.asc")
+            parameter("limit", limit.toString())
+            parameter("select", COLUMNS)
+        }
+        return rows(response)
+    }
+
     override suspend fun createProfile(profile: Profile): Profile {
         val response = client.post(profilesUrl) {
             signedIn()

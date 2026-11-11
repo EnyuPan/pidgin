@@ -26,6 +26,11 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to add username search when addressing a letter: a prefix search on
+  profiles in the data layer, search use cases with input cleaning, a debounced
+  suggestion list under the recipient field, and tests for the search request and the
+  input cleaning.
+
 - Used Claude Code to add letter templates for issue #22: the "Begin with a template"
   picker from the wireframes (docs/wire-vellum.png, screen 4), the built-in templates with
   date-and-time stamp, greeting and sign-off pre-filled on the paper, and tests for the

@@ -25,6 +25,8 @@ class LetterUseCasesTest {
             override suspend fun getProfile(id: String) = sender.takeIf { it.id == id }
             override suspend fun findByHandle(handle: String) =
                 listOf(sender, recipient).find { it.handle == handle }
+            override suspend fun searchByHandle(handlePrefix: String, limit: Int) =
+                listOf(sender, recipient).filter { it.handle.startsWith(handlePrefix) }.take(limit)
             override suspend fun createProfile(profile: Profile) = profile
             override suspend fun updateProfile(profile: Profile) = profile
         },

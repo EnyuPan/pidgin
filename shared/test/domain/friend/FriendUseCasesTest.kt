@@ -264,6 +264,8 @@ class FriendUseCasesTest {
                 override suspend fun getProfile(id: String) = profile
                 override suspend fun findByHandle(handle: String) =
                     handleProfile?.takeIf { it.handle == handle }
+                override suspend fun searchByHandle(handlePrefix: String, limit: Int) =
+                    listOfNotNull(handleProfile?.takeIf { it.handle.startsWith(handlePrefix) })
                 override suspend fun createProfile(profile: Profile) = profile
                 override suspend fun updateProfile(profile: Profile) = profile
             },

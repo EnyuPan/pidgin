@@ -178,9 +178,12 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onBack = {
                     letters.clearSentResult()
                     letters.clearMessage()
+                    letters.clearRecipientMatches()
                     screen = HomeScreen.Desk
                 },
-                onSend = letters::send
+                onSend = letters::send,
+                onSearchRecipients = letters::searchRecipients,
+                onClearRecipientMatches = letters::clearRecipientMatches
             )
 
             HomeScreen.AddFriend -> AddFriendScreen(

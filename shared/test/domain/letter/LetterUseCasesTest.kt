@@ -18,6 +18,7 @@ class LetterUseCasesTest {
     private val sender = Profile("sender-id", "sender", "Sender")
     private val recipient = Profile("recipient-id", "recipient", "Recipient")
     private var savedLetter: Letter? = null
+    private var markedRead: Triple<String, String, Instant>? = null
 
     private val profiles = ProfileUseCases(
         object : ProfileRepository {
@@ -42,6 +43,9 @@ class LetterUseCasesTest {
 
             override suspend fun sentBy(profileId: String) = listOfNotNull(savedLetter)
             override suspend fun receivedBy(profileId: String, now: Instant) = emptyList<Letter>()
+            override suspend fun markRead(letterId: String, profileId: String, readAt: Instant) {
+                markedRead = Triple(letterId, profileId, readAt)
+            }
         },
         profiles = profiles,
         clock = LetterClock { now }
@@ -85,5 +89,20 @@ class LetterUseCasesTest {
         assertEquals(sender.id, result.recipientId)
         assertEquals(sender.handle, result.recipientHandle)
         assertEquals("A note to myself", result.body)
+    }
+
+    @Test
+    fun `mark read records current profile and time`() = runTest {
+        val readAt = useCases.markRead("letter-id")
+
+        assertEquals(now, readAt)
+        assertEquals(Triple("letter-id", sender.id, now), markedRead)
+    }
+
+    @Test
+    fun `mark read rejects blank letter id`() = runTest {
+        assertFailsWith<IllegalArgumentException> {
+            useCases.markRead(" ")
+        }
     }
 }

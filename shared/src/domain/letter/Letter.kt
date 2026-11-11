@@ -24,13 +24,18 @@ data class Letter(
     val arrivesAt: Instant,
     val origin: Place,
     val destination: Place,
-    val distanceKm: Double
-)
+    val distanceKm: Double,
+    val readAt: Instant? = null
+) {
+    val isUnread: Boolean
+        get() = readAt == null
+}
 
 interface LetterRepository {
     suspend fun send(letter: Letter): Letter
     suspend fun sentBy(profileId: String): List<Letter>
     suspend fun receivedBy(profileId: String, now: Instant): List<Letter>
+    suspend fun markRead(letterId: String, profileId: String, readAt: Instant)
 }
 
 val letterPlaces = listOf(

@@ -1,5 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.ui.letter
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -24,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
@@ -46,6 +51,7 @@ fun LetterDeskScreen(
     state: LetterUiState,
     onWriteLetter: () -> Unit,
     onRefresh: () -> Unit,
+    onOpenLetter: (Letter) -> Unit,
     onTabSelected: (Tab) -> Unit
 ) {
     val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
@@ -90,14 +96,98 @@ fun LetterDeskScreen(
                 letters = state.received,
                 emptyText = if (state.loading) "Loading your letters..." else "Nothing has landed yet."
             ) { letter ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (letter.isUnread) colors.paper2 else colors.paper
+                        )
+                        .clickable(role = Role.Button) { onOpenLetter(letter) }
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (letter.isUnread) {
+                        Text(
+                            "UNREAD",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.seal
+                        )
+                    }
                     Text(
                         "From ${letter.senderName}, ${letter.origin.name}",
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.ink
                     )
-                    Text(letter.body, style = MaterialTheme.typography.bodyLarge, color = colors.ink2)
+                    Text(
+                        letter.body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.ink2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun LetterDetailScreen(
+    letter: Letter?,
+    state: LetterUiState,
+    onBack: () -> Unit,
+    onMarkRead: (String) -> Unit
+) {
+    PaperScreen {
+        TextAction("Back to the Desk", onClick = onBack)
+        if (letter == null) {
+            Text("This letter is no longer available.", style = MaterialTheme.typography.bodyLarge)
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    "A letter from ${letter.senderName}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = PidginTheme.colors.ink
+                )
+                Text(
+                    "${letter.origin.name} · " +
+                        letter.writtenAt.toLocalDateTime(TimeZone.currentSystemDefault()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PidginTheme.colors.ink2
+                )
+                Rule()
+                Text(
+                    letter.body,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = PidginTheme.colors.ink,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                state.readMessage
+                    ?.takeIf { state.readMessageLetterId == letter.id }
+                    ?.let { message ->
+                        Text(
+                            message,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        OutlinedButton(
+                            onClick = { onMarkRead(letter.id) },
+                            enabled = letter.id !in state.markingReadIds
+                        ) {
+                            Text(
+                                if (letter.id in state.markingReadIds) {
+                                    "Marking as read..."
+                                } else {
+                                    "Retry marking as read"
+                                }
+                            )
+                        }
+                    }
             }
         }
     }

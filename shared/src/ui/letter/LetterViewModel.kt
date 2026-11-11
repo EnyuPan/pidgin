@@ -15,9 +15,12 @@ data class LetterUiState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val sending: Boolean = false,
+    val markingReadIds: Set<String> = emptySet(),
     val inFlight: List<Letter> = emptyList(),
     val received: List<Letter> = emptyList(),
     val message: String? = null,
+    val readMessage: String? = null,
+    val readMessageLetterId: String? = null,
     val sentLetterId: String? = null
 )
 
@@ -74,6 +77,43 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
                 }
             } finally {
                 mutableState.update { it.copy(sending = false) }
+            }
+        }
+    }
+
+    fun markRead(letterId: String) {
+        mutableState.update { it.copy(readMessage = null, readMessageLetterId = null) }
+        val letter = mutableState.value.received.firstOrNull { it.id == letterId } ?: return
+        if (!letter.isUnread || letterId in mutableState.value.markingReadIds) return
+
+        viewModelScope.launch {
+            mutableState.update {
+                it.copy(markingReadIds = it.markingReadIds + letterId)
+            }
+            try {
+                val readAt = letters.markRead(letterId)
+                mutableState.update { state ->
+                    state.copy(
+                        received = state.received.map { received ->
+                            if (received.id == letterId) {
+                                received.copy(readAt = readAt)
+                            } else {
+                                received
+                            }
+                        },
+                        markingReadIds = state.markingReadIds - letterId
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mutableState.update {
+                    it.copy(
+                        markingReadIds = it.markingReadIds - letterId,
+                        readMessage = e.message ?: "Could not mark this letter as read. Try again.",
+                        readMessageLetterId = letterId
+                    )
+                }
             }
         }
     }

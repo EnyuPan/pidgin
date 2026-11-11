@@ -26,6 +26,12 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to start the Sky map (issues #39, #40, #41): the sky_letters Supabase
+  table and SQL, the skywriting domain and data layers, an ink-line North America drawn
+  on a Compose canvas with pan, pinch zoom and tappable seals for public skywritings, a
+  Send to the sky action while writing, and tests for the projection math, the use cases
+  and the repository requests.
+
 - Used Claude Code to add exporting letters to other apps: an expect/actual share hook
   (Android share sheet, desktop clipboard), a plain-text letter format with tests, a
   Share action on the letter detail screen and an Export button while writing.

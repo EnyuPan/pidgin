@@ -30,6 +30,8 @@ import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
+import ca.uwaterloo.cs346.pidgin.ui.sky.SkyScreen
+import ca.uwaterloo.cs346.pidgin.ui.sky.SkyViewModel
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
@@ -58,6 +60,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     val letterState by letters.state.collectAsStateWithLifecycle()
     val friends: FriendViewModel = koinViewModel(key = "friends:${signedInProfile.id}")
     val friendState by friends.state.collectAsStateWithLifecycle()
+    val sky: SkyViewModel = koinViewModel(key = "sky:${signedInProfile.id}")
+    val skyState by sky.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(signedInProfile.id, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -69,6 +73,12 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
         }
     }
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
+    // A skywriting posted while writing lands you on the Sky to see it up.
+    LaunchedEffect(skyState.postedLetterId) {
+        if (skyState.postedLetterId != null && screen == HomeScreen.Write) {
+            screen = HomeScreen.Sky
+        }
+    }
     var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
     // What the chosen template put on the paper; blank when starting from a blank page.
     var writePrefill by rememberSaveable { mutableStateOf("") }
@@ -135,10 +145,11 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 )
             }
 
-            HomeScreen.Sky -> PlaceholderScreen(
-                title = "The sky",
-                description = "Your pigeons in flight, and everyone else's, on an ink-line map.",
-                tab = Tab.Sky,
+            HomeScreen.Sky -> SkyScreen(
+                state = skyState,
+                inFlight = letterState.inFlight,
+                onRefresh = sky::refresh,
+                onDismissPosted = sky::clearPostedResult,
                 onTabSelected = openTab
             )
 
@@ -186,7 +197,10 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onSend = letters::send,
                 onSearchRecipients = letters::searchRecipients,
                 onClearRecipientMatches = letters::clearRecipientMatches,
-                onExport = { body -> shareText("A letter", body) }
+                onExport = { body -> shareText("A letter", body) },
+                onSendToSky = sky::post,
+                sendingToSky = skyState.posting,
+                skyMessage = skyState.message
             )
 
             HomeScreen.AddFriend -> AddFriendScreen(

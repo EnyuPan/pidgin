@@ -248,6 +248,9 @@ fun WriteLetterScreen(
     onSearchRecipients: (String) -> Unit = {},
     onClearRecipientMatches: () -> Unit = {},
     onExport: (String) -> ShareResult = { ShareResult.Shared },
+    onSendToSky: (String, Place) -> Unit = { _, _ -> },
+    sendingToSky: Boolean = false,
+    skyMessage: String? = null,
     initialBody: String = ""
 ) {
     var exportNote by remember { mutableStateOf<String?>(null) }
@@ -313,6 +316,7 @@ fun WriteLetterScreen(
             minLines = 5
         )
         state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        skyMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         exportNote?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = PidginTheme.colors.ink2)
         }
@@ -339,6 +343,14 @@ fun WriteLetterScreen(
                 enabled = body.isNotBlank()
             )
         }
+        // Or make it a skywriting: public over the chosen origin, for anyone on the Sky map.
+        PidginButton(
+            text = if (sendingToSky) "Sending to the sky..." else "Send to the sky",
+            style = PidginButtonStyle.Outlined,
+            onClick = { onSendToSky(body, origin) },
+            enabled = !sendingToSky && body.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

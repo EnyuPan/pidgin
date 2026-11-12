@@ -177,7 +177,7 @@ fun SealLetterScreen(
             )
         }
         TextAction(
-            if (sendingToSky) "Sending it to the sky..." else "Or send it to the sky for anyone.",
+            if (sendingToSky) "Sending it to the sky..." else "Or send it to the sky from here.",
             onClick = { if (!sendingToSky) onSendToSky(origin) },
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )

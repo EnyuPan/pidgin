@@ -38,6 +38,10 @@ class SkyUseCasesTest {
         }
     )
 
+    private var devicePosition: Coordinates? = null
+    private var locationFails = false
+    private val fetchedTiles = mutableListOf<List<Int>>()
+
     private val useCases = SkyUseCases(
         sky = object : SkyRepository {
             override suspend fun post(letter: SkyLetter) =
@@ -46,8 +50,48 @@ class SkyUseCasesTest {
             override suspend fun recent(limit: Int) = posted.take(limit).toList()
         },
         profiles = profiles,
-        clock = LetterClock { now }
+        clock = LetterClock { now },
+        locations = LocationSource {
+            if (locationFails) error("Location services are off.")
+            devicePosition
+        },
+        tiles = object : MapTileRepository {
+            override suspend fun tile(style: MapStyle, zoom: Int, x: Int, y: Int): ByteArray {
+                fetchedTiles += listOf(zoom, x, y)
+                return byteArrayOf(1)
+            }
+        }
     )
+
+    @Test
+    fun `posting from here pins the skywriting to roughly where the device is`() = runTest {
+        devicePosition = Coordinates(43.46612, -80.52211)
+
+        val letter = useCases.postFromHere("Hello from uptown.", fallback = letterPlaces.last())
+
+        assertEquals("geo:43.5,-80.5", letter.place.id)
+        assertEquals("Waterloo", letter.place.name)
+    }
+
+    @Test
+    fun `posting from here falls back to the chosen place when the device won't say`() = runTest {
+        val fallback = letterPlaces.first { it.id == "halifax" }
+
+        assertEquals(fallback, useCases.postFromHere("No location.", fallback).place)
+
+        locationFails = true
+        assertEquals(fallback, useCases.postFromHere("Location broke.", fallback).place)
+    }
+
+    @Test
+    fun `tiles outside the world grid are refused before any request`() = runTest {
+        assertFailsWith<IllegalArgumentException> { useCases.tile(MapStyle.Light, 2, 4, 0) }
+        assertFailsWith<IllegalArgumentException> { useCases.tile(MapStyle.Light, 19, 0, 0) }
+        assertEquals(emptyList(), fetchedTiles)
+
+        useCases.tile(MapStyle.Light, 2, 3, 1)
+        assertEquals(listOf(listOf(2, 3, 1)), fetchedTiles)
+    }
 
     @Test
     fun `post signs the skywriting with the current profile and the moment`() = runTest {

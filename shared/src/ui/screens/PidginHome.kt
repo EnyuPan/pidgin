@@ -154,6 +154,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 inFlight = letterState.inFlight,
                 onRefresh = sky::refresh,
                 onDismissPosted = sky::clearPostedResult,
+                onLocate = sky::locate,
+                loadTile = { style, key -> sky.tile(style, key.zoom, key.x, key.y) },
                 onTabSelected = openTab
             )
 
@@ -213,7 +215,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onSend = { recipient, origin, destination ->
                     letters.send(recipient, writeBody, origin, destination)
                 },
-                onSendToSky = { place -> sky.post(writeBody, place) },
+                onSendToSky = { place -> sky.postFromHere(writeBody, fallback = place) },
                 onDone = {
                     writeBody = ""
                     sealRecipient = ""

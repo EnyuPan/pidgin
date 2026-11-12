@@ -26,6 +26,12 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to bring every letter screen in line with docs/wire-vellum.png after
+  review feedback: ruled-paper writing and reading screens with a stamped date and
+  postmark, a seal-and-send step with a wax-press animation, a break-the-seal envelope
+  animation on arrival, wireframe-style Desk rows, shared letter-paper components, and
+  letter-time wordings with tests.
+
 - Used Claude Code to start the Sky map (issues #39, #40, #41): the sky_letters Supabase
   table and SQL, the skywriting domain and data layers, an ink-line North America drawn
   on a Compose canvas with pan, pinch zoom and tappable seals for public skywritings, a

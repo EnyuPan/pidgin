@@ -7,18 +7,37 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 private val LocalPalette = staticCompositionLocalOf { Vellum }
 private val LocalScript = staticCompositionLocalOf<ScriptStyles> { error("No PidginTheme") }
+
+/** The palettes a person can choose between, as in the wireframes' toggle. */
+enum class ThemePreference { System, Vellum, Midnight }
+
+/**
+ * Which palette the person asked for. Presentation state only, held app-wide so the
+ * welcome screen and the dovecote can both flip it.
+ */
+object ThemeState {
+    var preference by mutableStateOf(ThemePreference.System)
+}
 
 /**
  * Wraps the app in Pidgin's look. Material components get a colour scheme built from the
  * palette; custom components read the palette directly through [PidginTheme.colors].
  */
 @Composable
-fun PidginTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun PidginTheme(content: @Composable () -> Unit) {
+    val darkTheme = when (ThemeState.preference) {
+        ThemePreference.System -> isSystemInDarkTheme()
+        ThemePreference.Vellum -> false
+        ThemePreference.Midnight -> true
+    }
     val palette = if (darkTheme) Midnight else Vellum
     val colorScheme = if (darkTheme) {
         darkColorScheme(

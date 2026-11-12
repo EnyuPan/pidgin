@@ -20,6 +20,7 @@ import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDetailScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
+import ca.uwaterloo.cs346.pidgin.ui.letter.SealLetterScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.TemplatePickerScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
 import ca.uwaterloo.cs346.pidgin.ui.notification.FriendRequestNotificationScreen
@@ -32,14 +33,12 @@ import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyScreen
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyViewModel
-import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
-enum class HomeScreen { Desk, Sky, Dovecote, ChooseTemplate, Write, AddFriend, LetterDetail }
+enum class HomeScreen { Desk, Sky, Dovecote, ChooseTemplate, Write, Seal, AddFriend, LetterDetail }
 
 /**
  * The signed-in app: the three main screens behind the bottom bar, plus writing a letter.
@@ -73,15 +72,19 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
         }
     }
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
-    // A skywriting posted while writing lands you on the Sky to see it up.
+    var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The letter being written, carried from the template picker to the paper to the seal.
+    var writeBody by rememberSaveable { mutableStateOf("") }
+    // Pre-addressed when replying to a letter from the reading screen.
+    var sealRecipient by rememberSaveable { mutableStateOf("") }
+    // A skywriting posted while sealing lands you on the Sky to see it up.
     LaunchedEffect(skyState.postedLetterId) {
-        if (skyState.postedLetterId != null && screen == HomeScreen.Write) {
+        if (skyState.postedLetterId != null && screen == HomeScreen.Seal) {
+            writeBody = ""
+            sealRecipient = ""
             screen = HomeScreen.Sky
         }
     }
-    var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
-    // What the chosen template put on the paper; blank when starting from a blank page.
-    var writePrefill by rememberSaveable { mutableStateOf("") }
     var dismissedNotificationIds by remember { mutableStateOf(emptySet<String>()) }
     val notification = if (screen == HomeScreen.Desk &&
         !letterState.loading &&
@@ -134,6 +137,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             HomeScreen.Desk -> {
                 LetterDeskScreen(
                     state = letterState,
+                    greetingName = signedInProfile.displayName,
                     onWriteLetter = { screen = HomeScreen.ChooseTemplate },
                     onRefresh = letters::refresh,
                     onOpenLetter = { letter ->
@@ -172,33 +176,52 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             HomeScreen.ChooseTemplate -> TemplatePickerScreen(
                 onBack = { screen = HomeScreen.Desk },
                 onChooseTemplate = { template ->
-                    writePrefill = template.prefill(
-                        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-                    )
+                    writeBody = template.prefill()
                     screen = HomeScreen.Write
                 },
                 onStartBlank = {
-                    writePrefill = ""
+                    writeBody = ""
                     screen = HomeScreen.Write
                 }
             )
 
             HomeScreen.Write -> WriteLetterScreen(
-                initialBody = writePrefill,
+                initialBody = writeBody,
+                onClose = {
+                    writeBody = ""
+                    sealRecipient = ""
+                    letters.clearMessage()
+                    screen = HomeScreen.Desk
+                },
+                onChooseTemplate = { screen = HomeScreen.ChooseTemplate },
+                onExport = { body -> shareText("A letter", body) },
+                onSeal = { body ->
+                    writeBody = body
+                    screen = HomeScreen.Seal
+                }
+            )
+
+            HomeScreen.Seal -> SealLetterScreen(
                 state = letterState,
                 friends = friendState,
+                senderName = signedInProfile.displayName,
+                initialRecipient = sealRecipient,
+                onBack = { screen = HomeScreen.Write },
                 onRefreshFriends = friends::load,
-                onBack = {
+                onSearchRecipients = letters::searchRecipients,
+                onClearRecipientMatches = letters::clearRecipientMatches,
+                onSend = { recipient, origin, destination ->
+                    letters.send(recipient, writeBody, origin, destination)
+                },
+                onSendToSky = { place -> sky.post(writeBody, place) },
+                onDone = {
+                    writeBody = ""
+                    sealRecipient = ""
                     letters.clearSentResult()
                     letters.clearMessage()
                     letters.clearRecipientMatches()
                     screen = HomeScreen.Desk
                 },
-                onSend = letters::send,
-                onSearchRecipients = letters::searchRecipients,
-                onClearRecipientMatches = letters::clearRecipientMatches,
-                onExport = { body -> shareText("A letter", body) },
-                onSendToSky = sky::post,
                 sendingToSky = skyState.posting,
                 skyMessage = skyState.message
             )
@@ -218,6 +241,12 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     screen = HomeScreen.Desk
                 },
                 onMarkRead = letters::markRead,
+                onWriteBack = { letter ->
+                    selectedLetterId = null
+                    writeBody = ""
+                    sealRecipient = letter.senderHandle
+                    screen = HomeScreen.Write
+                },
                 onExport = { letter ->
                     shareText(
                         LetterShareFormats.shareTitle(letter),

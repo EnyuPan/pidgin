@@ -19,6 +19,13 @@ class DeskFormatsTest {
     }
 
     @Test
+    fun stampDateReadsLikeAPostmark() {
+        assertEquals("5 Sept 2026", DeskFormats.stampDate(LocalDate(2026, 9, 5)))
+        assertEquals("22 Oct 2026", DeskFormats.stampDate(LocalDate(2026, 10, 22)))
+        assertEquals("1 Jan 2027", DeskFormats.stampDate(LocalDate(2027, 1, 1)))
+    }
+
+    @Test
     fun ordinalsUseTheRightSuffix() {
         val days = listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31)
         val expected = listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th") +

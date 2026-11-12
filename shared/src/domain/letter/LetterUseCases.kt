@@ -1,12 +1,6 @@
 package ca.uwaterloo.cs346.pidgin.domain.letter
 
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
-import kotlin.math.PI
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 class LetterUseCases(
@@ -51,7 +45,7 @@ class LetterUseCases(
 
         val now = clock.now()
         val distance = distanceKm(origin, destination)
-        val flightTime = maxOf((distance / PIGEON_SPEED_KMH).hours, MINIMUM_FLIGHT)
+        val flightTime = pigeonFlightTime(origin, destination)
         return letters.send(
             Letter(
                 id = "",
@@ -70,22 +64,6 @@ class LetterUseCases(
                 distanceKm = distance
             )
         )
-    }
-
-    private fun distanceKm(from: Place, to: Place): Double {
-        val lat1 = from.latitude * PI / 180
-        val lat2 = to.latitude * PI / 180
-        val deltaLat = lat2 - lat1
-        val deltaLon = (to.longitude - from.longitude) * PI / 180
-        val haversine = sin(deltaLat / 2) * sin(deltaLat / 2) +
-            cos(lat1) * cos(lat2) * sin(deltaLon / 2) * sin(deltaLon / 2)
-        return 2 * EARTH_RADIUS_KM * asin(sqrt(haversine.coerceIn(0.0, 1.0)))
-    }
-
-    private companion object {
-        const val EARTH_RADIUS_KM = 6371.0
-        const val PIGEON_SPEED_KMH = 80.0
-        val MINIMUM_FLIGHT = 1.hours
     }
 }
 

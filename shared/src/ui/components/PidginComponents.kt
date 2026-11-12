@@ -37,7 +37,7 @@ import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
  * of plain Material components so every screen keeps the same paper-and-ink look.
  */
 
-enum class PidginButtonStyle { Filled, Outlined }
+enum class PidginButtonStyle { Filled, Outlined, Seal }
 
 /** The pill-shaped buttons from the wireframes, e.g. "Write a letter". */
 @Composable
@@ -75,6 +75,20 @@ fun PidginButton(
             border = BorderStroke(1.dp, if (enabled) colors.ink else colors.rule),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = colors.ink,
+                disabledContentColor = colors.ink2
+            )
+        ) { label() }
+
+        // The wax-red button for the one sealing moment (wireframe screen 5).
+        PidginButtonStyle.Seal -> Button(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            contentPadding = padding,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.seal,
+                contentColor = colors.onSeal,
+                disabledContainerColor = colors.rule,
                 disabledContentColor = colors.ink2
             )
         ) { label() }

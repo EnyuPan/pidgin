@@ -21,6 +21,15 @@ object DeskFormats {
         else -> "Good evening"
     }
 
+    /** "5 Sept 2026" — the short date on a postmark. */
+    fun stampDate(date: LocalDate): String {
+        val month = when (date.month) {
+            Month.SEPTEMBER -> "Sept"
+            else -> monthName(date.month).take(3)
+        }
+        return "${date.day} $month ${date.year}"
+    }
+
     /** 1st, 2nd, 3rd, 4th, ... 11th, 12th, 13th, ... 21st. */
     fun ordinal(day: Int): String {
         val suffix = if (day % 100 in 11..13) {

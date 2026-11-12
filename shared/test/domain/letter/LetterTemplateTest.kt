@@ -28,14 +28,13 @@ class LetterTemplateTest {
     }
 
     @Test
-    fun `prefill stamps the moment and keeps greeting and sign-off`() {
+    fun `prefill opens with the greeting and closes with the sign-off`() {
         val template = letterTemplates.first { it.id == "thank-you" }
 
-        val paper = template.prefill(morning)
+        val paper = template.prefill()
         val lines = paper.lines()
 
-        assertEquals("11 September 2026, 9:41 AM", lines.first())
-        assertTrue(template.greeting in lines)
+        assertEquals(template.greeting, lines.first())
         assertTrue(template.opening in lines)
         assertEquals(template.closing, lines.last())
     }
@@ -44,7 +43,7 @@ class LetterTemplateTest {
     fun `prefill leaves room to write between opening and sign-off`() {
         val template = letterTemplates.first()
 
-        val paper = template.prefill(morning)
+        val paper = template.prefill()
 
         assertTrue("${template.opening}\n\n\n${template.closing}" in paper)
     }

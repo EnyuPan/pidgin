@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +37,8 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
+import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
+import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
@@ -90,15 +91,22 @@ fun SkyScreen(
             modifier = Modifier.weight(1f).fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { camera = camera.zoomedBy(ZOOM_STEP) }) {
-                Text("Closer")
-            }
-            OutlinedButton(onClick = { camera = camera.zoomedBy(1 / ZOOM_STEP) }) {
-                Text("Higher")
-            }
-            OutlinedButton(onClick = onRefresh, enabled = !state.refreshing) {
-                Text(if (state.refreshing) "Looking up..." else "Look again")
-            }
+            PidginButton(
+                "Closer",
+                style = PidginButtonStyle.Outlined,
+                onClick = { camera = camera.zoomedBy(ZOOM_STEP) }
+            )
+            PidginButton(
+                "Higher",
+                style = PidginButtonStyle.Outlined,
+                onClick = { camera = camera.zoomedBy(1 / ZOOM_STEP) }
+            )
+            PidginButton(
+                if (state.refreshing) "Looking up..." else "Look again",
+                style = PidginButtonStyle.Outlined,
+                onClick = onRefresh,
+                enabled = !state.refreshing
+            )
         }
         selectedPlaceId?.let { placeId ->
             byPlace[placeId]?.let { letters ->

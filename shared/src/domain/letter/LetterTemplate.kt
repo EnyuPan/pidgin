@@ -17,12 +17,11 @@ data class LetterTemplate(
     val closing: String
 ) {
     /**
-     * The text that lands on the paper when this template is chosen: the moment of writing
-     * stamped in full, then the greeting, the opening line, room to write, and the sign-off.
+     * The text that lands on the paper when this template is chosen: the greeting, the
+     * opening line, room to write, and the sign-off. The paper itself carries the
+     * date-and-time stamp, so the template does not repeat it.
      */
-    fun prefill(writtenAt: LocalDateTime): String = buildString {
-        appendLine(stamp(writtenAt))
-        appendLine()
+    fun prefill(): String = buildString {
         appendLine(greeting)
         appendLine()
         appendLine(opening)

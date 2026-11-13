@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
+import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyUseCases
@@ -84,14 +85,15 @@ class SkyViewModel(private val sky: SkyUseCases) : ViewModel() {
         }
     }
 
-    /** One basemap square as PNG bytes, or null when it cannot be fetched right now. */
-    suspend fun tile(style: MapStyle, zoom: Int, x: Int, y: Int): ByteArray? = try {
-        sky.tile(style, zoom, x, y)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
-    }
+    /** One basemap square as image bytes, or null when it cannot be fetched right now. */
+    suspend fun tile(style: MapStyle, layer: MapLayer, zoom: Int, x: Int, y: Int): ByteArray? =
+        try {
+            sky.tile(style, layer, zoom, x, y)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
 
     fun clearPostedResult() {
         mutableState.update { it.copy(postedLetterId = null) }

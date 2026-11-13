@@ -1,7 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.di
 
 import ca.uwaterloo.cs346.pidgin.data.location.DeviceLocationSource
-import ca.uwaterloo.cs346.pidgin.data.sky.CartoTileRepository
+import ca.uwaterloo.cs346.pidgin.data.sky.EsriTileRepository
 import ca.uwaterloo.cs346.pidgin.data.sky.SupabaseSkyRepository
 import ca.uwaterloo.cs346.pidgin.data.sky.tileHttpClient
 import ca.uwaterloo.cs346.pidgin.domain.sky.LocationSource
@@ -21,7 +21,7 @@ private val TILES = named("tiles")
 val skyModule = module {
     single<HttpClient>(TILES) { tileHttpClient() } onClose { it?.close() }
     single<SkyRepository> { SupabaseSkyRepository(get(), get()) }
-    single<MapTileRepository> { CartoTileRepository(get(TILES)) }
+    single<MapTileRepository> { EsriTileRepository(get(TILES)) }
     single<LocationSource> { DeviceLocationSource() }
     factory { SkyUseCases(get(), get(), get(), get(), get()) }
     viewModel { SkyViewModel(get()) }

@@ -26,8 +26,14 @@ object SkyMapProjection {
     const val MIN_LONGITUDE = -170.0
     const val MAX_LONGITUDE = -50.0
 
-    /** Street level: individual buildings and side streets. */
-    const val MAX_ZOOM = 18.0
+    /** As close as the camera goes: a few blocks across the screen. */
+    const val MAX_ZOOM = 17.0
+
+    /**
+     * The finest tiles the basemap has. Closer than this, the level-16 tiles are stretched
+     * rather than asking for tiles that do not exist.
+     */
+    const val MAX_TILE_LEVEL = 16
 
     /** Where the camera looks and how closely. Zoom is continuous, like pinching. */
     data class Camera(
@@ -161,7 +167,7 @@ object SkyMapProjection {
      */
     fun visibleTiles(camera: Camera, viewport: Viewport): List<PlacedTile> {
         val tile = viewport.tileSize
-        val level = floor(camera.zoom).toInt().coerceIn(0, MAX_ZOOM.toInt())
+        val level = floor(camera.zoom).toInt().coerceIn(0, MAX_TILE_LEVEL)
         val scale = 2.0.pow(camera.zoom - level)
         val centerX = worldX(camera.centerLongitude, level.toDouble(), tile)
         val centerY = worldY(camera.centerLatitude, level.toDouble(), tile)

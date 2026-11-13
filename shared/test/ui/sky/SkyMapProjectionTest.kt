@@ -140,6 +140,17 @@ class SkyMapProjectionTest {
     }
 
     @Test
+    fun `closer than the finest tiles, the finest tiles are stretched`() {
+        val camera = SkyMapProjection.clamp(waterloo.copy(zoom = 30.0), viewport)
+
+        val tiles = SkyMapProjection.visibleTiles(camera, viewport)
+
+        assertEquals(SkyMapProjection.MAX_ZOOM, camera.zoom)
+        assertTrue(tiles.all { it.key.zoom == SkyMapProjection.MAX_TILE_LEVEL })
+        assertEquals(viewport.tileSize * 2, tiles.first().size)
+    }
+
+    @Test
     fun `a tile's parent is the quarter it came from`() {
         assertEquals(TileKey(9, 141, 187), TileKey(10, 282, 374).parent)
         assertNull(TileKey(0, 0, 0).parent)

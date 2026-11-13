@@ -26,6 +26,13 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to turn the Sky into a real street map: Web Mercator map math with
+  pinch, double-tap and scroll zoom, Esri Gray Canvas basemap tiles fetched over Ktor and
+  tinted to the palette, Find My-style clustering of skywriting pins, a Near me button,
+  approximate (~10 km) device location for skywritings on Android, the Vellum/Midnight
+  palette toggle, the wireframe welcome screen, and tests for the map math, tile requests
+  and location snapping.
+
 - Used Claude Code to bring every letter screen in line with docs/wire-vellum.png after
   review feedback: ruled-paper writing and reading screens with a stamped date and
   postmark, a seal-and-send step with a wax-press animation, a break-the-seal envelope

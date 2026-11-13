@@ -56,7 +56,13 @@ class SkyUseCasesTest {
             devicePosition
         },
         tiles = object : MapTileRepository {
-            override suspend fun tile(style: MapStyle, zoom: Int, x: Int, y: Int): ByteArray {
+            override suspend fun tile(
+                style: MapStyle,
+                layer: MapLayer,
+                zoom: Int,
+                x: Int,
+                y: Int
+            ): ByteArray {
                 fetchedTiles += listOf(zoom, x, y)
                 return byteArrayOf(1)
             }
@@ -85,11 +91,15 @@ class SkyUseCasesTest {
 
     @Test
     fun `tiles outside the world grid are refused before any request`() = runTest {
-        assertFailsWith<IllegalArgumentException> { useCases.tile(MapStyle.Light, 2, 4, 0) }
-        assertFailsWith<IllegalArgumentException> { useCases.tile(MapStyle.Light, 19, 0, 0) }
+        assertFailsWith<IllegalArgumentException> {
+            useCases.tile(MapStyle.Light, MapLayer.Base, 2, 4, 0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            useCases.tile(MapStyle.Light, MapLayer.Base, 17, 0, 0)
+        }
         assertEquals(emptyList(), fetchedTiles)
 
-        useCases.tile(MapStyle.Light, 2, 3, 1)
+        useCases.tile(MapStyle.Light, MapLayer.Labels, 2, 3, 1)
         assertEquals(listOf(listOf(2, 3, 1)), fetchedTiles)
     }
 

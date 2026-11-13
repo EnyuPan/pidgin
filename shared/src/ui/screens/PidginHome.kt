@@ -155,7 +155,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onRefresh = sky::refresh,
                 onDismissPosted = sky::clearPostedResult,
                 onLocate = sky::locate,
-                loadTile = { style, key -> sky.tile(style, key.zoom, key.x, key.y) },
+                loadTile = { style, layer, key -> sky.tile(style, layer, key.zoom, key.x, key.y) },
                 onTabSelected = openTab
             )
 

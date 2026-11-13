@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
+import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
@@ -81,8 +82,8 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
-/** Loads one basemap tile's PNG bytes, or null when it can't be fetched. */
-typealias TileLoader = suspend (MapStyle, TileKey) -> ByteArray?
+/** Loads one sheet of one basemap tile, or null when it can't be fetched. */
+typealias TileLoader = suspend (MapStyle, MapLayer, TileKey) -> ByteArray?
 
 /**
  * The Sky (docs/wire-vellum.png, screen 6): a real map of North America, from the whole
@@ -229,7 +230,7 @@ private fun SkyMap(
 ) {
     val colors = PidginTheme.colors
     val density = LocalDensity.current
-    val tileSize = with(density) { 256.dp.toPx() }
+    val tileSize = with(density) { TILE_SIZE.toPx() }
     val clusterRadius = with(density) { 44.dp.toPx() }
     val thinLine = with(density) { 1.dp.toPx() }
     val style = if (colors == Midnight) MapStyle.Dark else MapStyle.Light
@@ -246,8 +247,8 @@ private fun SkyMap(
     val currentOnSelect by rememberUpdatedState(onSelectPlace)
 
     // Tiles: decoded bitmaps kept while they're useful, fetched a few at a time.
-    val bitmaps = remember(style) { mutableStateMapOf<TileKey, ImageBitmap>() }
-    val requested = remember(style) { HashSet<TileKey>() }
+    val bitmaps = remember(style) { mutableStateMapOf<SheetTile, ImageBitmap>() }
+    val requested = remember(style) { HashSet<SheetTile>() }
     val visibleNow = remember { VisibleTiles() }
     val gate = remember { Semaphore(MAX_TILE_REQUESTS) }
     val scope = rememberCoroutineScope()
@@ -257,29 +258,36 @@ private fun SkyMap(
 
     LaunchedEffect(placedKeys, style) {
         visibleNow.keys = placedKeys
-        placedKeys.forEach { key ->
-            if (!requested.add(key)) return@forEach
+        // Land first, then names, so the map fills in before its labels.
+        val wanted = MapLayer.entries.flatMap { layer -> placedKeys.map { SheetTile(layer, it) } }
+        wanted.forEach { sheetTile ->
+            if (!requested.add(sheetTile)) return@forEach
             scope.launch {
                 gate.withPermit {
                     // Panned away while waiting: let it go, it can be asked for again.
-                    if (key !in visibleNow.keys) {
-                        requested.remove(key)
+                    if (sheetTile.key !in visibleNow.keys) {
+                        requested.remove(sheetTile)
                         return@withPermit
                     }
-                    val bytes = currentLoad(style, key)
+                    val bytes = currentLoad(style, sheetTile.layer, sheetTile.key)
                     val bitmap = bytes?.let {
                         withContext(Dispatchers.Default) {
                             runCatching { it.decodeToImageBitmap() }.getOrNull()
                         }
                     }
-                    if (bitmap != null) bitmaps[key] = bitmap else requested.remove(key)
+                    if (bitmap != null) {
+                        bitmaps[sheetTile] = bitmap
+                    } else {
+                        requested.remove(sheetTile)
+                    }
                 }
             }
         }
         // Keep memory bounded: forget tiles far from view once there are plenty.
         if (bitmaps.size > MAX_CACHED_TILES) {
+            val keep = placedKeys + placedKeys.mapNotNull { it.parent }
             bitmaps.keys
-                .filter { it !in placedKeys && it !in placedKeys.mapNotNull { k -> k.parent } }
+                .filter { it.key !in keep }
                 .take(bitmaps.size - MAX_CACHED_TILES)
                 .forEach {
                     bitmaps.remove(it)
@@ -365,7 +373,11 @@ private fun SkyMap(
             } else {
                 ColorFilter.tint(colors.paper, BlendMode.Screen)
             }
-            placed.forEach { tile -> drawTile(tile, bitmaps, tint) }
+            placed.forEach { tile -> drawTile(tile, MapLayer.Base, bitmaps, tint) }
+            // Names are drawn only from their own tiles: stretched lettering reads badly.
+            placed.forEach { tile ->
+                drawTile(tile, MapLayer.Labels, bitmaps, tint, maxFallbackLevels = 0)
+            }
             // Your pigeons in flight: dashed arcs from origin to destination.
             inFlight.forEach { letter ->
                 val from = screen(letter.origin.latitude, letter.origin.longitude)
@@ -453,7 +465,7 @@ private fun SkyMap(
         )
         // Required credit for the map data and tiles.
         Text(
-            "© OpenStreetMap contributors © CARTO",
+            "Powered by Esri · Esri, HERE, Garmin, © OpenStreetMap contributors",
             fontSize = 10.sp,
             color = colors.ink2,
             modifier = Modifier
@@ -465,6 +477,10 @@ private fun SkyMap(
 }
 
 private const val MAX_TILE_REQUESTS = 6
+
+// The tiles are 256 pixels; drawn a little smaller than 256 dp, street names stay readable
+// on high-density phones without the blur of stretching them to full size.
+private val TILE_SIZE = 192.dp
 private const val MAX_CACHED_TILES = 160
 private const val SCROLL_ZOOM_PER_NOTCH = 0.35
 private const val CLUSTER_ZOOM_STEP = 2.5
@@ -561,11 +577,16 @@ private fun MapChip(label: String, onClick: () -> Unit) {
     )
 }
 
+/** One sheet's tile: the land or the place names at one address. */
+private data class SheetTile(val layer: MapLayer, val key: TileKey)
+
 /** Draws a tile, or a stretched piece of a coarser one while it is still on its way. */
 private fun DrawScope.drawTile(
     tile: SkyMapProjection.PlacedTile,
-    bitmaps: Map<TileKey, ImageBitmap>,
-    tint: ColorFilter
+    layer: MapLayer,
+    bitmaps: Map<SheetTile, ImageBitmap>,
+    tint: ColorFilter,
+    maxFallbackLevels: Int = MAX_FALLBACK_LEVELS
 ) {
     val left = tile.left.roundToInt()
     val top = tile.top.roundToInt()
@@ -576,8 +597,8 @@ private fun DrawScope.drawTile(
     )
     var key: TileKey? = tile.key
     var levelsUp = 0
-    while (key != null && levelsUp <= MAX_FALLBACK_LEVELS) {
-        val bitmap = bitmaps[key]
+    while (key != null && levelsUp <= maxFallbackLevels) {
+        val bitmap = bitmaps[SheetTile(layer, key)]
         if (bitmap != null) {
             val part = bitmap.width shr levelsUp
             val span = 1 shl levelsUp

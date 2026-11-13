@@ -52,17 +52,19 @@ class SkyUseCases(
     /** The latest skywritings for the map, newest first. */
     suspend fun browse(): List<SkyLetter> = sky.recent(BROWSE_LIMIT)
 
-    /** One square of the basemap, as PNG bytes. */
-    suspend fun tile(style: MapStyle, zoom: Int, x: Int, y: Int): ByteArray {
+    /** One square of one sheet of the basemap, as image bytes. */
+    suspend fun tile(style: MapStyle, layer: MapLayer, zoom: Int, x: Int, y: Int): ByteArray {
         require(zoom in 0..MAX_TILE_ZOOM) { "No map at zoom $zoom." }
         val count = 1 shl zoom
         require(x in 0 until count && y in 0 until count) { "No map tile there." }
-        return tiles.tile(style, zoom, x, y)
+        return tiles.tile(style, layer, zoom, x, y)
     }
 
     companion object {
         const val MAX_BODY_LENGTH = 500
         const val BROWSE_LIMIT = 200
-        const val MAX_TILE_ZOOM = 18
+
+        /** The basemap's finest level: street level, a few blocks per tile. */
+        const val MAX_TILE_ZOOM = 16
     }
 }

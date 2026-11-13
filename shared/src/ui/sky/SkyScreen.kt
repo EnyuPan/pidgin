@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,7 @@ import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
+import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.Camera
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.TileKey
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.Viewport
@@ -107,6 +109,7 @@ fun SkyScreen(
     var camera by remember { mutableStateOf(Camera()) }
     var viewport by remember { mutableStateOf<Viewport?>(null) }
     var selectedPlaceId by remember { mutableStateOf<String?>(null) }
+    var selectedFlightId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var flight by remember { mutableStateOf<Job?>(null) }
 
@@ -185,7 +188,14 @@ fun SkyScreen(
                 onLocate()
             },
             loadTile = loadTile,
-            onSelectPlace = { selectedPlaceId = it },
+            onSelectPlace = {
+                selectedPlaceId = it
+                selectedFlightId = null
+            },
+            onSelectFlight = {
+                selectedFlightId = it
+                selectedPlaceId = null
+            },
             modifier = Modifier.weight(1f).fillMaxWidth()
         )
         state.locationNote?.let {
@@ -194,6 +204,11 @@ fun SkyScreen(
         selectedPlaceId?.let { placeId ->
             byPlace[placeId]?.let { letters ->
                 SkyLetterCard(letters = letters, onClose = { selectedPlaceId = null })
+            }
+        }
+        selectedFlightId?.let { letterId ->
+            inFlight.firstOrNull { it.id == letterId }?.let { letter ->
+                FlightCard(letter, onClose = { selectedFlightId = null })
             }
         }
     }
@@ -229,8 +244,10 @@ private fun SkyMap(
     onLocate: () -> Unit,
     loadTile: TileLoader,
     onSelectPlace: (String?) -> Unit,
+    onSelectFlight: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val currentOnSelectFlight by rememberUpdatedState(onSelectFlight)
     val colors = PidginTheme.colors
     val density = LocalDensity.current
     val tileSize = with(density) { TILE_SIZE.toPx() }
@@ -430,6 +447,32 @@ private fun SkyMap(
                             .size(14.dp)
                             .background(colors.accent, CircleShape)
                             .border(2.dp, colors.paper, CircleShape)
+                    )
+                }
+            }
+        }
+        // Your pigeons can be tapped: a generous touch target over each one mid-air.
+        inFlight.forEach { letter ->
+            val from = SkyMapProjection.toScreen(
+                letter.origin.latitude,
+                letter.origin.longitude,
+                view,
+                viewport
+            )
+            val to = SkyMapProjection.toScreen(
+                letter.destination.latitude,
+                letter.destination.longitude,
+                view,
+                viewport
+            )
+            val progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat()
+            val pigeon = SkyMapProjection.arcPoint(from, to, progress)
+            if (pigeon.x in 0f..viewport.width && pigeon.y in 0f..viewport.height) {
+                MapMarker(pigeon, 40.dp) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clickable(role = Role.Button) { currentOnSelectFlight(letter.id) }
                     )
                 }
             }
@@ -694,6 +737,53 @@ private fun DrawScope.drawInkLine(points: List<Offset>, color: Color, width: Flo
         points.drop(1).forEach { lineTo(it.x, it.y) }
     }
     drawPath(path, color, style = Stroke(width = width))
+}
+
+/**
+ * What a pigeon carries, seen from the ground: who it's for and when it lands. The letter
+ * itself stays sealed until it lands, as a letter in the post would.
+ */
+@Composable
+private fun FlightCard(letter: Letter, onClose: () -> Unit) {
+    val colors = PidginTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, colors.rule)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "To ${letter.recipientName}, ${letter.destination.name}",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.ink
+            )
+            TextAction("Close", onClick = onClose)
+        }
+        Text(
+            "${LetterTimeFormats.lands(Clock.System.now(), letter.arrivesAt)}. " +
+                "${letter.distanceKm.roundToInt()} km from ${letter.origin.name}.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.ink2
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            WaxSeal(letter.senderName, size = 28.dp)
+            Text(
+                "Sealed. It opens when it lands.",
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = colors.ink2
+            )
+        }
+    }
 }
 
 @Composable

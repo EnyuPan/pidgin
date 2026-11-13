@@ -1,6 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.ui.sky
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.floor
@@ -217,6 +218,32 @@ object SkyMapProjection {
             )
         }
     }
+
+    /**
+     * The bend of a flight path from [from] to [to]: a gentle bow upward, like the
+     * wireframe's flight lines, so a route reads as a pigeon's arc rather than a ruler line.
+     */
+    fun arcControl(from: ScreenPoint, to: ScreenPoint): ScreenPoint {
+        val dx = to.x - from.x
+        val dy = to.y - from.y
+        return ScreenPoint(
+            (from.x + to.x) / 2 + dy * ARC_BOW,
+            (from.y + to.y) / 2 - abs(dx) * ARC_BOW
+        )
+    }
+
+    /** Where along the flight arc a pigeon is, [progress] of the way from [from] to [to]. */
+    fun arcPoint(from: ScreenPoint, to: ScreenPoint, progress: Float): ScreenPoint {
+        val control = arcControl(from, to)
+        val t = progress.coerceIn(0f, 1f)
+        val u = 1 - t
+        return ScreenPoint(
+            u * u * from.x + 2 * u * t * control.x + t * t * to.x,
+            u * u * from.y + 2 * u * t * control.y + t * t * to.y
+        )
+    }
+
+    private const val ARC_BOW = 0.25f
 
     /** The pin at ([xPixels], [yPixels]), if any lies within [radiusPixels] of the tap. */
     fun <T> hitTest(

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
 import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
@@ -73,8 +74,10 @@ import ca.uwaterloo.cs346.pidgin.ui.theme.Midnight
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -235,6 +238,15 @@ private fun SkyMap(
     val thinLine = with(density) { 1.dp.toPx() }
     val style = if (colors == Midnight) MapStyle.Dark else MapStyle.Light
 
+    // The clock the pigeons fly by: ticks while the Sky is open so they creep forward.
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(PIGEON_TICK_MILLIS)
+            now = Clock.System.now()
+        }
+    }
+
     var size by remember { mutableStateOf(IntSize.Zero) }
     val viewport = Viewport(size.width.toFloat(), size.height.toFloat(), tileSize)
     val ready = size.width > 0 && size.height > 0
@@ -368,21 +380,41 @@ private fun SkyMap(
             NorthAmericaInk.outlines.forEach { line ->
                 drawInkLine(line.map { (lat, lon) -> screen(lat, lon) }, colors.ink2, thinLine)
             }
-            val tint = if (style == MapStyle.Light) {
-                ColorFilter.tint(colors.paper, BlendMode.Multiply)
+            // Tone the grey map to the paper. Modulate multiplies colour and alpha alike, so
+            // the transparent parts of the name sheet stay transparent; Multiply and Screen
+            // would fill them with solid paper and hide the land beneath.
+            val landTint = if (style == MapStyle.Light) {
+                ColorFilter.tint(colors.paper, BlendMode.Modulate)
             } else {
                 ColorFilter.tint(colors.paper, BlendMode.Screen)
             }
-            placed.forEach { tile -> drawTile(tile, MapLayer.Base, bitmaps, tint) }
+            val nameTint = if (style == MapStyle.Light) landTint else null
+            placed.forEach { tile -> drawTile(tile, MapLayer.Base, bitmaps, landTint) }
             // Names are drawn only from their own tiles: stretched lettering reads badly.
             placed.forEach { tile ->
-                drawTile(tile, MapLayer.Labels, bitmaps, tint, maxFallbackLevels = 0)
+                drawTile(tile, MapLayer.Labels, bitmaps, nameTint, maxFallbackLevels = 0)
             }
             // Your pigeons in flight: dashed arcs from origin to destination.
             inFlight.forEach { letter ->
-                val from = screen(letter.origin.latitude, letter.origin.longitude)
-                val to = screen(letter.destination.latitude, letter.destination.longitude)
-                drawFlightArc(from, to, colors.ink, thinLine * 1.5f)
+                drawFlightArc(
+                    from = SkyMapProjection.toScreen(
+                        letter.origin.latitude,
+                        letter.origin.longitude,
+                        view,
+                        viewport
+                    ),
+                    to = SkyMapProjection.toScreen(
+                        letter.destination.latitude,
+                        letter.destination.longitude,
+                        view,
+                        viewport
+                    ),
+                    progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat(),
+                    ink = colors.ink,
+                    pigeon = colors.seal,
+                    paper = colors.paper,
+                    width = thinLine * 1.5f
+                )
             }
         }
         // You, roughly: a soft halo and a dot.
@@ -477,6 +509,7 @@ private fun SkyMap(
 }
 
 private const val MAX_TILE_REQUESTS = 6
+private const val PIGEON_TICK_MILLIS = 15_000L
 
 // The tiles are 256 pixels; drawn a little smaller than 256 dp, street names stay readable
 // on high-density phones without the blur of stretching them to full size.
@@ -585,7 +618,7 @@ private fun DrawScope.drawTile(
     tile: SkyMapProjection.PlacedTile,
     layer: MapLayer,
     bitmaps: Map<SheetTile, ImageBitmap>,
-    tint: ColorFilter,
+    tint: ColorFilter?,
     maxFallbackLevels: Int = MAX_FALLBACK_LEVELS
 ) {
     val left = tile.left.roundToInt()
@@ -624,23 +657,34 @@ private fun DrawScope.drawTile(
 
 private const val MAX_FALLBACK_LEVELS = 3
 
-private fun DrawScope.drawFlightArc(from: Offset, to: Offset, color: Color, width: Float) {
-    val mid = Offset((from.x + to.x) / 2, (from.y + to.y) / 2)
-    val dx = to.x - from.x
-    val dy = to.y - from.y
-    // Bow the line upward, like the wireframe's flight paths.
-    val control = Offset(mid.x + dy * 0.25f, mid.y - kotlin.math.abs(dx) * 0.25f)
+/**
+ * A pigeon's route: a dashed arc from where it left to where it lands, with the pigeon
+ * itself drawn [progress] of the way along, in seal red so it reads as the moving thing.
+ */
+private fun DrawScope.drawFlightArc(
+    from: SkyMapProjection.ScreenPoint,
+    to: SkyMapProjection.ScreenPoint,
+    progress: Float,
+    ink: Color,
+    pigeon: Color,
+    paper: Color,
+    width: Float
+) {
+    val control = SkyMapProjection.arcControl(from, to)
     val path = Path().apply {
         moveTo(from.x, from.y)
         quadraticTo(control.x, control.y, to.x, to.y)
     }
     drawPath(
         path,
-        color,
+        ink,
         style = Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     )
-    drawCircle(color, radius = width * 2.5f, center = from)
-    drawCircle(color, radius = width * 2.5f, center = to, style = Stroke(width))
+    drawCircle(ink, radius = width * 2.5f, center = Offset(from.x, from.y))
+    drawCircle(ink, radius = width * 2.5f, center = Offset(to.x, to.y), style = Stroke(width))
+    val now = SkyMapProjection.arcPoint(from, to, progress)
+    drawCircle(paper, radius = width * 5f, center = Offset(now.x, now.y))
+    drawCircle(pigeon, radius = width * 3.5f, center = Offset(now.x, now.y))
 }
 
 private fun DrawScope.drawInkLine(points: List<Offset>, color: Color, width: Float) {

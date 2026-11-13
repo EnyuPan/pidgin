@@ -151,6 +151,18 @@ class SkyMapProjectionTest {
     }
 
     @Test
+    fun `a pigeon starts at the origin, ends at the destination, and arcs upward`() {
+        val from = ScreenPoint(100f, 500f)
+        val to = ScreenPoint(700f, 500f)
+
+        assertEquals(from, SkyMapProjection.arcPoint(from, to, 0f))
+        assertEquals(to, SkyMapProjection.arcPoint(from, to, 1f))
+        val halfway = SkyMapProjection.arcPoint(from, to, 0.5f)
+        assertEquals(400f, halfway.x, 0.01f)
+        assertTrue(halfway.y < 500f, "the arc bows up, above the straight line")
+    }
+
+    @Test
     fun `a tile's parent is the quarter it came from`() {
         assertEquals(TileKey(9, 141, 187), TileKey(10, 282, 374).parent)
         assertNull(TileKey(0, 0, 0).parent)

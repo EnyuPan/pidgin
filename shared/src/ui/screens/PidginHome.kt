@@ -13,11 +13,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.shareText
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
+import ca.uwaterloo.cs346.pidgin.ui.format.LetterShareFormats
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendViewModel
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDeskScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterDetailScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.LetterViewModel
+import ca.uwaterloo.cs346.pidgin.ui.letter.SealLetterScreen
+import ca.uwaterloo.cs346.pidgin.ui.letter.TemplatePickerScreen
 import ca.uwaterloo.cs346.pidgin.ui.letter.WriteLetterScreen
 import ca.uwaterloo.cs346.pidgin.ui.notification.FriendRequestNotificationScreen
 import ca.uwaterloo.cs346.pidgin.ui.notification.InAppNotification
@@ -27,11 +31,14 @@ import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
+import ca.uwaterloo.cs346.pidgin.ui.sky.SkyScreen
+import ca.uwaterloo.cs346.pidgin.ui.sky.SkyViewModel
 import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
-enum class HomeScreen { Desk, Sky, Dovecote, Write, AddFriend, LetterDetail }
+enum class HomeScreen { Desk, Sky, Dovecote, ChooseTemplate, Write, Seal, AddFriend, LetterDetail }
 
 /**
  * The signed-in app: the three main screens behind the bottom bar, plus writing a letter.
@@ -52,6 +59,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     val letterState by letters.state.collectAsStateWithLifecycle()
     val friends: FriendViewModel = koinViewModel(key = "friends:${signedInProfile.id}")
     val friendState by friends.state.collectAsStateWithLifecycle()
+    val sky: SkyViewModel = koinViewModel(key = "sky:${signedInProfile.id}")
+    val skyState by sky.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(signedInProfile.id, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -64,6 +73,18 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     }
     var screen by rememberSaveable { mutableStateOf(HomeScreen.Desk) }
     var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The letter being written, carried from the template picker to the paper to the seal.
+    var writeBody by rememberSaveable { mutableStateOf("") }
+    // Pre-addressed when replying to a letter from the reading screen.
+    var sealRecipient by rememberSaveable { mutableStateOf("") }
+    // A skywriting posted while sealing lands you on the Sky to see it up.
+    LaunchedEffect(skyState.postedLetterId) {
+        if (skyState.postedLetterId != null && screen == HomeScreen.Seal) {
+            writeBody = ""
+            sealRecipient = ""
+            screen = HomeScreen.Sky
+        }
+    }
     var dismissedNotificationIds by remember { mutableStateOf(emptySet<String>()) }
     val notification = if (screen == HomeScreen.Desk &&
         !letterState.loading &&
@@ -116,7 +137,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             HomeScreen.Desk -> {
                 LetterDeskScreen(
                     state = letterState,
-                    onWriteLetter = { screen = HomeScreen.Write },
+                    greetingName = signedInProfile.displayName,
+                    onWriteLetter = { screen = HomeScreen.ChooseTemplate },
                     onRefresh = letters::refresh,
                     onOpenLetter = { letter ->
                         selectedLetterId = letter.id
@@ -127,10 +149,13 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 )
             }
 
-            HomeScreen.Sky -> PlaceholderScreen(
-                title = "The sky",
-                description = "Your pigeons in flight, and everyone else's, on an ink-line map.",
-                tab = Tab.Sky,
+            HomeScreen.Sky -> SkyScreen(
+                state = skyState,
+                inFlight = letterState.inFlight,
+                onRefresh = sky::refresh,
+                onDismissPosted = sky::clearPostedResult,
+                onLocate = sky::locate,
+                loadTile = { style, layer, key -> sky.tile(style, layer, key.zoom, key.x, key.y) },
                 onTabSelected = openTab
             )
 
@@ -150,16 +175,57 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onTabSelected = openTab
             )
 
+            HomeScreen.ChooseTemplate -> TemplatePickerScreen(
+                onBack = { screen = HomeScreen.Desk },
+                onChooseTemplate = { template ->
+                    writeBody = template.prefill()
+                    screen = HomeScreen.Write
+                },
+                onStartBlank = {
+                    writeBody = ""
+                    screen = HomeScreen.Write
+                }
+            )
+
             HomeScreen.Write -> WriteLetterScreen(
-                state = letterState,
-                friends = friendState,
-                onRefreshFriends = friends::load,
-                onBack = {
-                    letters.clearSentResult()
+                initialBody = writeBody,
+                onClose = {
+                    writeBody = ""
+                    sealRecipient = ""
                     letters.clearMessage()
                     screen = HomeScreen.Desk
                 },
-                onSend = letters::send
+                onChooseTemplate = { screen = HomeScreen.ChooseTemplate },
+                onExport = { body -> shareText("A letter", body) },
+                onSeal = { body ->
+                    writeBody = body
+                    screen = HomeScreen.Seal
+                }
+            )
+
+            HomeScreen.Seal -> SealLetterScreen(
+                state = letterState,
+                friends = friendState,
+                senderName = signedInProfile.displayName,
+                initialRecipient = sealRecipient,
+                onBack = { screen = HomeScreen.Write },
+                onRefreshFriends = friends::load,
+                onSearchRecipients = letters::searchRecipients,
+                onClearRecipientMatches = letters::clearRecipientMatches,
+                onSend = { recipient, origin, destination ->
+                    letters.send(recipient, writeBody, origin, destination)
+                },
+                onSendToSky = { place -> sky.postFromHere(writeBody, fallback = place) },
+                onDone = {
+                    writeBody = ""
+                    sealRecipient = ""
+                    letters.clearSentResult()
+                    letters.clearMessage()
+                    letters.clearRecipientMatches()
+                    screen = HomeScreen.Desk
+                },
+                sendingToSky = skyState.posting,
+                skyMessage = skyState.message
             )
 
             HomeScreen.AddFriend -> AddFriendScreen(
@@ -176,7 +242,19 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     letters.clearMessage()
                     screen = HomeScreen.Desk
                 },
-                onMarkRead = letters::markRead
+                onMarkRead = letters::markRead,
+                onWriteBack = { letter ->
+                    selectedLetterId = null
+                    writeBody = ""
+                    sealRecipient = letter.senderHandle
+                    screen = HomeScreen.Write
+                },
+                onExport = { letter ->
+                    shareText(
+                        LetterShareFormats.shareTitle(letter),
+                        LetterShareFormats.shareText(letter, TimeZone.currentSystemDefault())
+                    )
+                }
             )
         }
     }

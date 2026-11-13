@@ -30,6 +30,7 @@ import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.components.ThemeChips
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 
@@ -90,6 +91,7 @@ fun DovecoteScreen(
 
     PaperScreen(bottomBar = { PidginBottomBar(Tab.Dovecote, onTabSelected) }) {
         ScrollingColumn {
+            ThemeChips(modifier = Modifier.align(Alignment.End))
             if (state.editing) {
                 Text(
                     "Edit profile",

@@ -9,6 +9,7 @@ import ca.uwaterloo.cs346.pidgin.di.authModule
 import ca.uwaterloo.cs346.pidgin.di.friendModule
 import ca.uwaterloo.cs346.pidgin.di.letterModule
 import ca.uwaterloo.cs346.pidgin.di.profileModule
+import ca.uwaterloo.cs346.pidgin.di.skyModule
 import ca.uwaterloo.cs346.pidgin.ui.auth.AuthScreen
 import ca.uwaterloo.cs346.pidgin.ui.auth.AuthViewModel
 import ca.uwaterloo.cs346.pidgin.ui.screens.PidginHome
@@ -24,7 +25,7 @@ import org.koin.dsl.koinConfiguration
 fun App() {
     KoinApplication(
         configuration = koinConfiguration {
-            modules(authModule, profileModule, friendModule, letterModule)
+            modules(authModule, profileModule, friendModule, letterModule, skyModule)
         }
     ) {
         PidginTheme {

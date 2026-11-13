@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
@@ -31,13 +33,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
+import ca.uwaterloo.cs346.pidgin.ui.theme.ThemePreference
+import ca.uwaterloo.cs346.pidgin.ui.theme.ThemeState
 
 /*
  * The building blocks of the wireframes (docs/wire-vellum.png). Screens use these instead
  * of plain Material components so every screen keeps the same paper-and-ink look.
  */
 
-enum class PidginButtonStyle { Filled, Outlined }
+enum class PidginButtonStyle { Filled, Outlined, Seal }
 
 /** The pill-shaped buttons from the wireframes, e.g. "Write a letter". */
 @Composable
@@ -75,6 +79,20 @@ fun PidginButton(
             border = BorderStroke(1.dp, if (enabled) colors.ink else colors.rule),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = colors.ink,
+                disabledContentColor = colors.ink2
+            )
+        ) { label() }
+
+        // The wax-red button for the one sealing moment (wireframe screen 5).
+        PidginButtonStyle.Seal -> Button(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            contentPadding = padding,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.seal,
+                contentColor = colors.onSeal,
+                disabledContainerColor = colors.rule,
                 disabledContentColor = colors.ink2
             )
         ) { label() }
@@ -135,6 +153,33 @@ fun PaperScreen(
             content = content
         )
         bottomBar?.invoke()
+    }
+}
+
+/**
+ * The palette chips from the wireframes' corner: Vellum or Midnight, with the system
+ * deciding until a choice is made. Tapping the selected chip hands it back to the system.
+ */
+@Composable
+fun ThemeChips(modifier: Modifier = Modifier) {
+    val colors = PidginTheme.colors
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(ThemePreference.Vellum, ThemePreference.Midnight).forEach { choice ->
+            val selected = ThemeState.preference == choice
+            Text(
+                text = choice.name,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) colors.paper else colors.ink2,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) colors.ink else colors.paper2)
+                    .clickable(role = Role.Button) {
+                        ThemeState.preference =
+                            if (selected) ThemePreference.System else choice
+                    }
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+        }
     }
 }
 

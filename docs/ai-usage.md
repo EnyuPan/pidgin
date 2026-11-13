@@ -26,6 +26,39 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to turn the Sky into a real street map: Web Mercator map math with
+  pinch, double-tap and scroll zoom, Esri Gray Canvas basemap tiles fetched over Ktor and
+  tinted to the palette, Find My-style clustering of skywriting pins, a Near me button,
+  approximate (~10 km) device location for skywritings on Android, the Vellum/Midnight
+  palette toggle, the wireframe welcome screen, and tests for the map math, tile requests
+  and location snapping.
+
+- Used Claude Code to bring every letter screen in line with docs/wire-vellum.png after
+  review feedback: ruled-paper writing and reading screens with a stamped date and
+  postmark, a seal-and-send step with a wax-press animation, a break-the-seal envelope
+  animation on arrival, wireframe-style Desk rows, shared letter-paper components, and
+  letter-time wordings with tests.
+
+- Used Claude Code to start the Sky map (issues #39, #40, #41): the sky_letters Supabase
+  table and SQL, the skywriting domain and data layers, an ink-line North America drawn
+  on a Compose canvas with pan, pinch zoom and tappable seals for public skywritings, a
+  Send to the sky action while writing, and tests for the projection math, the use cases
+  and the repository requests.
+
+- Used Claude Code to add exporting letters to other apps: an expect/actual share hook
+  (Android share sheet, desktop clipboard), a plain-text letter format with tests, a
+  Share action on the letter detail screen and an Export button while writing.
+
+- Used Claude Code to add username search when addressing a letter: a prefix search on
+  profiles in the data layer, search use cases with input cleaning, a debounced
+  suggestion list under the recipient field, and tests for the search request and the
+  input cleaning.
+
+- Used Claude Code to add letter templates for issue #22: the "Begin with a template"
+  picker from the wireframes (docs/wire-vellum.png, screen 4), the built-in templates with
+  date-and-time stamp, greeting and sign-off pre-filled on the paper, and tests for the
+  template prefill wording.
+
 - Used Claude Code to build the rough Desk for issue #20 in the style of the wireframes
   (docs/wire-vellum.png): the Vellum and Midnight palettes, Cormorant Garamond and Pinyon
   Script fonts, the Desk with today's date, greeting, Write a letter button and empty

@@ -62,6 +62,24 @@ class SupabaseProfileRepositoryTest {
     }
 
     @Test
+    fun `search by handle asks for a prefix match with underscores escaped`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals("like.pidgin\\_*", request.url.parameters["handle"])
+                assertEquals("handle.asc", request.url.parameters["order"])
+                assertEquals("8", request.url.parameters["limit"])
+                respond(profileJson)
+            }
+        )
+        client.use {
+            assertEquals(
+                listOf(Profile("user-123", "pidgin", "Pidgin", "Hello")),
+                SupabaseProfileRepository(client, session).searchByHandle("pidgin_", limit = 8)
+            )
+        }
+    }
+
+    @Test
     fun `taken handle gives friendly error`() = runTest {
         val client = HttpClient(
             MockEngine {

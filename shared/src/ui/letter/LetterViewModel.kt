@@ -26,7 +26,13 @@ data class LetterUiState(
     val readMessageLetterId: String? = null,
     val sentLetterId: String? = null,
     val recipientMatches: List<Profile> = emptyList()
-)
+) {
+    val remainingPigeons: Int
+        get() = (LetterUseCases.MAX_IN_FLIGHT_PIGEONS - inFlight.size).coerceAtLeast(0)
+
+    val canWriteLetter: Boolean
+        get() = remainingPigeons > 0
+}
 
 class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
     private val mutableState = MutableStateFlow(LetterUiState())

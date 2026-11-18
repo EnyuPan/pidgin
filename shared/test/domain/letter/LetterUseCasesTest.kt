@@ -17,7 +17,7 @@ class LetterUseCasesTest {
     private val now = Instant.parse("2026-10-22T12:00:00Z")
     private val sender = Profile("sender-id", "sender", "Sender")
     private val recipient = Profile("recipient-id", "recipient", "Recipient")
-    private var savedLetter: Letter? = null
+    private val savedLetters = mutableListOf<Letter>()
     private var markedRead: Triple<String, String, Instant>? = null
 
     private val profiles = ProfileUseCases(
@@ -41,9 +41,12 @@ class LetterUseCasesTest {
     private val useCases = LetterUseCases(
         letters = object : LetterRepository {
             override suspend fun send(letter: Letter) =
-                letter.copy(id = "saved-letter").also { savedLetter = it }
+                letter.copy(id = "saved-letter").also { savedLetters.add(it) }
 
-            override suspend fun sentBy(profileId: String) = listOfNotNull(savedLetter)
+            override suspend fun sentBy(profileId: String) = savedLetters.filter {
+                it.senderId ==
+                    profileId
+            }
             override suspend fun receivedBy(profileId: String, now: Instant) = emptyList<Letter>()
             override suspend fun markRead(letterId: String, profileId: String, readAt: Instant) {
                 markedRead = Triple(letterId, profileId, readAt)
@@ -106,5 +109,54 @@ class LetterUseCasesTest {
         assertFailsWith<IllegalArgumentException> {
             useCases.markRead(" ")
         }
+    }
+
+    @Test
+    fun `send rejects sending when all pigeons are in flight`() = runTest {
+        useCases.send("recipient", "Letter 1", letterPlaces[0], letterPlaces[0])
+        useCases.send("recipient", "Letter 2", letterPlaces[0], letterPlaces[0])
+        useCases.send("recipient", "Letter 3", letterPlaces[0], letterPlaces[0])
+
+        val error = assertFailsWith<IllegalStateException> {
+            useCases.send("recipient", "Letter 4", letterPlaces[0], letterPlaces[0])
+        }
+        assertEquals("All your pigeons are in flight. Wait for them to return.", error.message)
+    }
+
+    @Test
+    fun `send succeeds when an in-flight pigeon has arrived`() = runTest {
+        var currentTime = now
+        val lettersList = mutableListOf<Letter>()
+        val clockUseCases = LetterUseCases(
+            letters = object : LetterRepository {
+                override suspend fun send(letter: Letter) =
+                    letter.copy(id = "letter-${lettersList.size}").also { lettersList.add(it) }
+                override suspend fun sentBy(profileId: String) = lettersList.filter {
+                    it.senderId ==
+                        profileId
+                }
+                override suspend fun receivedBy(profileId: String, now: Instant) =
+                    emptyList<Letter>()
+                override suspend fun markRead(
+                    letterId: String,
+                    profileId: String,
+                    readAt: Instant
+                ) {}
+            },
+            profiles = profiles,
+            clock = LetterClock { currentTime }
+        )
+
+        // Send 3 letters (reaching limit)
+        clockUseCases.send("recipient", "Letter 1", letterPlaces[0], letterPlaces[0])
+        clockUseCases.send("recipient", "Letter 2", letterPlaces[0], letterPlaces[0])
+        clockUseCases.send("recipient", "Letter 3", letterPlaces[0], letterPlaces[0])
+
+        // Advance time past the arrival of the letters (1 hour flight time)
+        currentTime = now + 2.hours
+
+        // Sending a 4th letter now succeeds because previous 3 have landed
+        val result = clockUseCases.send("recipient", "Letter 4", letterPlaces[0], letterPlaces[0])
+        assertEquals("Letter 4", result.body)
     }
 }

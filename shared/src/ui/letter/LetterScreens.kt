@@ -82,7 +82,15 @@ fun LetterDeskScreen(
                 color = colors.ink
             )
             Spacer(Modifier.height(16.dp))
-            PidginButton("Write a letter", onClick = onWriteLetter)
+            PidginButton("Write a letter", onClick = onWriteLetter, enabled = state.canWriteLetter)
+            if (!state.canWriteLetter) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "All your pigeons are in flight. Wait for them to return.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink2
+                )
+            }
             TextAction(
                 if (state.refreshing) "Watching the skies..." else "Look to the skies",
                 onClick = { if (!state.refreshing) onRefresh() }
@@ -93,7 +101,8 @@ fun LetterDeskScreen(
             LetterSection(
                 title = "In flight",
                 letters = state.inFlight,
-                emptyText = if (state.loading) "Fetching your letters..." else "No pigeons out."
+                emptyText = if (state.loading) "Fetching your letters..." else "No pigeons out.",
+                headerExtra = DeskFormats.remainingPigeons(state.remainingPigeons)
             ) { letter ->
                 InFlightRow(letter, now)
             }
@@ -178,10 +187,26 @@ private fun LetterSection(
     title: String,
     letters: List<Letter>,
     emptyText: String,
+    headerExtra: String? = null,
     row: @Composable (Letter) -> Unit
 ) {
     Spacer(Modifier.height(18.dp))
-    Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+    if (headerExtra != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+            Text(
+                headerExtra,
+                style = MaterialTheme.typography.bodyMedium,
+                color = PidginTheme.colors.ink2
+            )
+        }
+    } else {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+    }
     Spacer(Modifier.height(8.dp))
     if (letters.isEmpty()) {
         Text(
@@ -291,6 +316,7 @@ fun LetterDetailScreen(
             PidginButton(
                 "Write back",
                 onClick = { onWriteBack(letter) },
+                enabled = state.canWriteLetter,
                 modifier = Modifier.weight(1f)
             )
         }

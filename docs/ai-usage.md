@@ -79,8 +79,8 @@ which counts how much of our code is ai generated
 - Used GitHub Copilot to design the in-app notification logic and implement foreground refreshing for 
   notifications using a repeat on lifecycle loop.
 
-- Used Junie to add rate limiting for in-flight pigeons and create the pigeon vector graphic for the Sky
-  screen, including calculations for rotating it along the flight trajectory.
+- Used Junie to add rate limiting for in-flight pigeons and create the pigeon vector graphic for the Sky and desk 
+  screens, including calculations for rotating it along the flight trajectory.
 
 ## Priyanshi
 

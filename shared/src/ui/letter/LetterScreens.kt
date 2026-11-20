@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
+import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
+import ca.uwaterloo.cs346.pidgin.ui.components.FlightProgressBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
@@ -120,29 +122,40 @@ fun LetterDeskScreen(
 @Composable
 private fun InFlightRow(letter: Letter, now: kotlin.time.Instant) {
     val colors = PidginTheme.colors
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "To ${letter.recipientName}, ${letter.destination.name}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink
+                )
+                Text(
+                    LetterTimeFormats.lands(now, letter.arrivesAt),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink2
+                )
+            }
             Text(
-                "To ${letter.recipientName}, ${letter.destination.name}",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink
-            )
-            Text(
-                LetterTimeFormats.lands(now, letter.arrivesAt),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.ink2
+                "In flight",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.ink2,
+                modifier = Modifier
+                    .border(1.dp, colors.rule, MaterialTheme.shapes.extraLarge)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
             )
         }
-        Text(
-            "In flight",
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.ink2,
-            modifier = Modifier
-                .border(1.dp, colors.rule, MaterialTheme.shapes.extraLarge)
-                .padding(horizontal = 12.dp, vertical = 5.dp)
+        val progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat()
+        FlightProgressBar(
+            progress = progress,
+            modifier = Modifier.fillMaxWidth().height(20.dp),
+            pigeonSize = 18.dp
         )
     }
 }

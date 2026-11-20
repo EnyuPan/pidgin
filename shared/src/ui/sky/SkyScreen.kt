@@ -44,8 +44,11 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -412,6 +415,8 @@ private fun SkyMap(
                 drawTile(tile, MapLayer.Labels, bitmaps, nameTint, maxFallbackLevels = 0)
             }
             // Your pigeons in flight: dashed arcs from origin to destination.
+            val pigeonSize = with(density) { 22.dp.toPx() }
+            val pigeonColor = Color(0xFFD8D8DC)
             inFlight.forEach { letter ->
                 drawFlightArc(
                     from = SkyMapProjection.toScreen(
@@ -428,9 +433,10 @@ private fun SkyMap(
                     ),
                     progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat(),
                     ink = colors.ink,
-                    pigeon = colors.seal,
+                    pigeon = pigeonColor,
                     paper = colors.paper,
-                    width = thinLine * 1.5f
+                    width = thinLine * 1.5f,
+                    pigeonSize = pigeonSize
                 )
             }
         }
@@ -702,7 +708,7 @@ private const val MAX_FALLBACK_LEVELS = 3
 
 /**
  * A pigeon's route: a dashed arc from where it left to where it lands, with the pigeon
- * itself drawn [progress] of the way along, in seal red so it reads as the moving thing.
+ * itself drawn [progress] of the way along.
  */
 private fun DrawScope.drawFlightArc(
     from: SkyMapProjection.ScreenPoint,
@@ -711,7 +717,8 @@ private fun DrawScope.drawFlightArc(
     ink: Color,
     pigeon: Color,
     paper: Color,
-    width: Float
+    width: Float,
+    pigeonSize: Float = 22f
 ) {
     val control = SkyMapProjection.arcControl(from, to)
     val path = Path().apply {
@@ -726,8 +733,92 @@ private fun DrawScope.drawFlightArc(
     drawCircle(ink, radius = width * 2.5f, center = Offset(from.x, from.y))
     drawCircle(ink, radius = width * 2.5f, center = Offset(to.x, to.y), style = Stroke(width))
     val now = SkyMapProjection.arcPoint(from, to, progress)
-    drawCircle(paper, radius = width * 5f, center = Offset(now.x, now.y))
-    drawCircle(pigeon, radius = width * 3.5f, center = Offset(now.x, now.y))
+    val angle = SkyMapProjection.arcAngle(from, to, progress)
+    drawPigeon(
+        center = Offset(now.x, now.y),
+        angleDegrees = angle,
+        color = pigeon,
+        paperColor = paper,
+        size = pigeonSize
+    )
+}
+
+/**
+ * A pigeon in flight, drawn centered on [center] and rotated
+ * along the direction of flight ([angleDegrees]).
+ */
+private fun DrawScope.drawPigeon(
+    center: Offset,
+    angleDegrees: Float,
+    color: Color,
+    paperColor: Color,
+    size: Float
+) {
+    val scale = size / 24f
+    withTransform({
+        translate(left = center.x, top = center.y)
+        rotate(degrees = angleDegrees, pivot = Offset.Zero)
+    }) {
+        val bodyPath = Path().apply {
+            moveTo(12f * scale, 0f)
+            lineTo(8f * scale, -2f * scale)
+            lineTo(5f * scale, -2.5f * scale)
+            // Top (left) wing leading edge curved outward
+            quadraticTo(3f * scale, -9.5f * scale, -1f * scale, -13f * scale)
+            // Top wing tip curve
+            quadraticTo(-2.5f * scale, -13.5f * scale, -3.5f * scale, -12.5f * scale)
+            // Top wing trailing edge curve
+            quadraticTo(-3.8f * scale, -7.5f * scale, -5f * scale, -3f * scale)
+            lineTo(-8f * scale, -2f * scale)
+            lineTo(-13f * scale, -4.5f * scale)
+            lineTo(-11.5f * scale, 0f)
+            lineTo(-13f * scale, 4.5f * scale)
+            lineTo(-8f * scale, 2f * scale)
+            lineTo(-5f * scale, 3f * scale)
+            // Bottom (right) wing trailing edge curve
+            quadraticTo(-3.8f * scale, 7.5f * scale, -3.5f * scale, 12.5f * scale)
+            // Bottom wing tip curve
+            quadraticTo(-2.5f * scale, 13.5f * scale, -1f * scale, 13f * scale)
+            // Bottom wing leading edge curved outward
+            quadraticTo(3f * scale, 9.5f * scale, 5f * scale, 2.5f * scale)
+            lineTo(8f * scale, 2f * scale)
+            close()
+        }
+
+        // Paper halo / outline so the pigeon stands out clearly against the map background
+        drawPath(
+            bodyPath,
+            color = paperColor,
+            style = Stroke(width = 3.5f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        // Main pigeon body
+        drawPath(bodyPath, color = color)
+
+        // Wing fold lines
+        val detailStroke = Stroke(width = 1f * scale, cap = StrokeCap.Round)
+        val leftWingLine = Path().apply {
+            moveTo(4f * scale, -2.5f * scale)
+            quadraticTo(0.5f * scale, -6.5f * scale, -2f * scale, -10f * scale)
+        }
+        val rightWingLine = Path().apply {
+            moveTo(4f * scale, 2.5f * scale)
+            quadraticTo(0.5f * scale, 6.5f * scale, -2f * scale, 10f * scale)
+        }
+        drawPath(leftWingLine, color = Color(0xFFB0B0B8), style = detailStroke)
+        drawPath(rightWingLine, color = Color(0xFFB0B0B8), style = detailStroke)
+
+        // Black eyes
+        drawCircle(
+            color = Color.Black,
+            radius = 1f * scale,
+            center = Offset(7.5f * scale, -1.3f * scale)
+        )
+        drawCircle(
+            color = Color.Black,
+            radius = 1f * scale,
+            center = Offset(7.5f * scale, 1.3f * scale)
+        )
+    }
 }
 
 private fun DrawScope.drawInkLine(points: List<Offset>, color: Color, width: Float) {

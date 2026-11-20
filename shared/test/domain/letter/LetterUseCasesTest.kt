@@ -31,7 +31,8 @@ class LetterUseCasesTest {
             override suspend fun updateProfile(profile: Profile) = profile
         },
         object : AuthRepository {
-            override val user = MutableStateFlow<AuthUser?>(AuthUser(sender.id, "sender@example.com"))
+            override val user =
+                MutableStateFlow<AuthUser?>(AuthUser(sender.id, "sender@example.com"))
             override suspend fun signIn(email: String, password: String) = Unit
             override suspend fun signUp(email: String, password: String) = Unit
             override suspend fun signOut() = Unit

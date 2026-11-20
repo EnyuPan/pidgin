@@ -415,8 +415,8 @@ private fun SkyMap(
                 drawTile(tile, MapLayer.Labels, bitmaps, nameTint, maxFallbackLevels = 0)
             }
             // Your pigeons in flight: dashed arcs from origin to destination.
-            val pigeonSize = with(density) { 22.dp.toPx() }
-            val pigeonColor = Color(0xFFD8D8DC)
+            val pigeonSize = with(density) { 28.dp.toPx() }
+            val pigeonColor = Color(0xFFA0A0A8)
             inFlight.forEach { letter ->
                 drawFlightArc(
                     from = SkyMapProjection.toScreen(
@@ -718,7 +718,7 @@ private fun DrawScope.drawFlightArc(
     pigeon: Color,
     paper: Color,
     width: Float,
-    pigeonSize: Float = 22f
+    pigeonSize: Float = 28f
 ) {
     val control = SkyMapProjection.arcControl(from, to)
     val path = Path().apply {
@@ -785,7 +785,7 @@ private fun DrawScope.drawPigeon(
             close()
         }
 
-        // Paper halo / outline so the pigeon stands out clearly against the map background
+        // Paper halo / background outline so the pigeon stands out cleanly over dark map lines
         drawPath(
             bodyPath,
             color = paperColor,
@@ -793,6 +793,12 @@ private fun DrawScope.drawPigeon(
         )
         // Main pigeon body
         drawPath(bodyPath, color = color)
+        // Black border
+        drawPath(
+            bodyPath,
+            color = Color.Black,
+            style = Stroke(width = 1.2f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
 
         // Wing fold lines
         val detailStroke = Stroke(width = 1f * scale, cap = StrokeCap.Round)
@@ -804,8 +810,8 @@ private fun DrawScope.drawPigeon(
             moveTo(4f * scale, 2.5f * scale)
             quadraticTo(0.5f * scale, 6.5f * scale, -2f * scale, 10f * scale)
         }
-        drawPath(leftWingLine, color = Color(0xFFB0B0B8), style = detailStroke)
-        drawPath(rightWingLine, color = Color(0xFFB0B0B8), style = detailStroke)
+        drawPath(leftWingLine, color = Color(0xFF707078), style = detailStroke)
+        drawPath(rightWingLine, color = Color(0xFF707078), style = detailStroke)
 
         // Black eyes
         drawCircle(

@@ -7,6 +7,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.log2
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sinh
@@ -79,13 +80,18 @@ object SkyMapProjection {
         return atan(sinh(n)) * 180 / PI
     }
 
-    /** The zoom at which all of North America just fits the viewport. */
+    /**
+     * The zoom at which all of North America just fits the viewport, but never so far out
+     * that the whole world is narrower than the viewport (which would leave a blank strip).
+     */
     fun minZoom(viewport: Viewport): Double {
         val width = worldX(MAX_LONGITUDE, 0.0, viewport.tileSize) -
             worldX(MIN_LONGITUDE, 0.0, viewport.tileSize)
         val height = worldY(MIN_LATITUDE, 0.0, viewport.tileSize) -
             worldY(MAX_LATITUDE, 0.0, viewport.tileSize)
-        return log2(min(viewport.width / width, viewport.height / height))
+        val fitsContinent = log2(min(viewport.width / width, viewport.height / height))
+        val coversWidth = log2(viewport.width / viewport.tileSize.toDouble())
+        return max(fitsContinent, coversWidth)
     }
 
     /** The whole continent in view: where the Sky opens. */
@@ -93,23 +99,28 @@ object SkyMapProjection {
 
     /**
      * Keeps the camera over North America: zoom stays between the whole continent and
-     * street level, and the view cannot drift off into empty ocean.
+     * street level, and the view cannot drift off into empty ocean. When the window is
+     * wider than the continent, the view also stays inside the world's edges, so the map
+     * never runs past the date line into a blank strip where no tiles exist.
      */
     fun clamp(camera: Camera, viewport: Viewport): Camera {
         val tile = viewport.tileSize
         val zoom = camera.zoom.coerceIn(minZoom(viewport), MAX_ZOOM)
+        val world = worldSize(zoom, tile)
+        val halfWidth = viewport.width / 2.0
+        val halfHeight = viewport.height / 2.0
         val x = centred(
             worldX(camera.centerLongitude, zoom, tile),
             worldX(MIN_LONGITUDE, zoom, tile),
             worldX(MAX_LONGITUDE, zoom, tile),
-            viewport.width / 2.0
-        )
+            halfWidth
+        ).let { centred(it, 0.0, world, halfWidth) }
         val y = centred(
             worldY(camera.centerLatitude, zoom, tile),
             worldY(MAX_LATITUDE, zoom, tile),
             worldY(MIN_LATITUDE, zoom, tile),
-            viewport.height / 2.0
-        )
+            halfHeight
+        ).let { centred(it, 0.0, world, halfHeight) }
         return Camera(latitudeAt(y, zoom, tile), longitudeAt(x, zoom, tile), zoom)
     }
 

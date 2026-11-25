@@ -29,6 +29,7 @@ import ca.uwaterloo.cs346.pidgin.ui.notification.LetterArrivedNotificationScreen
 import ca.uwaterloo.cs346.pidgin.ui.notification.nextInAppNotification
 import ca.uwaterloo.cs346.pidgin.ui.profile.AddFriendScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.DovecoteScreen
+import ca.uwaterloo.cs346.pidgin.ui.profile.FriendsScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyScreen
@@ -38,7 +39,17 @@ import kotlinx.datetime.TimeZone
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Every screen reachable once signed in. */
-enum class HomeScreen { Desk, Sky, Dovecote, ChooseTemplate, Write, Seal, AddFriend, LetterDetail }
+enum class HomeScreen {
+    Desk,
+    Sky,
+    Dovecote,
+    Friends,
+    ChooseTemplate,
+    Write,
+    Seal,
+    AddFriend,
+    LetterDetail
+}
 
 /**
  * The signed-in app: the three main screens behind the bottom bar, plus writing a letter.
@@ -125,7 +136,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 request = notification.request,
                 onViewRequest = {
                     dismissedNotificationIds += notification.id
-                    screen = HomeScreen.Dovecote
+                    screen = HomeScreen.Friends
                 },
                 onLater = {
                     dismissedNotificationIds += notification.id
@@ -163,16 +174,22 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 viewModel = profile,
                 email = email,
                 friends = friendState,
-                onRefreshFriends = friends::load,
+                onOpenFriends = { screen = HomeScreen.Friends },
+                onSignOut = onSignOut,
+                onTabSelected = openTab
+            )
+
+            HomeScreen.Friends -> FriendsScreen(
+                state = friendState,
+                onBack = { screen = HomeScreen.Dovecote },
+                onRefresh = friends::load,
                 onAddFriend = {
                     friends.clearRequestMessage()
                     screen = HomeScreen.AddFriend
                 },
                 onRespondToRequest = friends::respondToRequest,
                 onRemoveFriend = friends::removeFriend,
-                onWithdrawRequest = friends::withdrawRequest,
-                onSignOut = onSignOut,
-                onTabSelected = openTab
+                onWithdrawRequest = friends::withdrawRequest
             )
 
             HomeScreen.ChooseTemplate -> TemplatePickerScreen(
@@ -230,7 +247,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
 
             HomeScreen.AddFriend -> AddFriendScreen(
                 state = friendState,
-                onBack = { screen = HomeScreen.Dovecote },
+                onBack = { screen = HomeScreen.Friends },
                 onSendRequest = friends::sendRequest
             )
 

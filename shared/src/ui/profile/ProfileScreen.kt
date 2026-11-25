@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequest
-import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
@@ -75,24 +72,22 @@ fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
     }
 }
 
-/** The Dovecote tab: the signed-in user's profile, friends and requests, and sign out. */
+/**
+ * The Dovecote tab: the signed-in user's profile, a summary of their friends that opens the
+ * friends page, and sign out.
+ */
 @Composable
 fun DovecoteScreen(
     viewModel: ProfileViewModel,
     email: String,
     friends: FriendUiState,
-    onRefreshFriends: () -> Unit,
-    onAddFriend: () -> Unit,
-    onRespondToRequest: (FriendRequest, FriendRequestResponse) -> Unit,
-    onRemoveFriend: (Profile) -> Unit,
-    onWithdrawRequest: (FriendRequest) -> Unit,
+    onOpenFriends: () -> Unit,
     onSignOut: () -> Unit,
     onTabSelected: (Tab) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = PidginTheme.colors
     val profile = state.profile ?: return
-    val hasRequests = friends.pendingRequests.isNotEmpty() || friends.requestListMessage != null
 
     PaperScreen(bottomBar = { PidginBottomBar(Tab.Dovecote, onTabSelected) }) {
         ScrollingColumn {
@@ -109,19 +104,7 @@ fun DovecoteScreen(
             } else {
                 ProfileHeader(profile, editEnabled = !state.busy, onEdit = viewModel::startEditing)
                 Rule()
-                FriendList(friends, onRefreshFriends, onAddFriend, onRemoveFriend)
-                if (hasRequests) {
-                    Rule()
-                    PendingFriendRequests(
-                        friends,
-                        onRefreshFriends,
-                        onRespondToRequest,
-                        onWithdrawRequest
-                    )
-                }
-                friends.relationshipMessage?.let { message ->
-                    Text(message, color = colors.sealInk)
-                }
+                FriendsSummary(friends, onOpen = onOpenFriends)
                 StatusMessage(state.message)
                 Rule()
                 DovecoteFooter(email, onSignOut)
@@ -135,7 +118,7 @@ fun AddFriendScreen(state: FriendUiState, onBack: () -> Unit, onSendRequest: (St
     var handle by remember { mutableStateOf("") }
     val colors = PidginTheme.colors
     PaperScreen {
-        TextAction("Back to the Dovecote", onClick = onBack)
+        TextAction("Back to friends", onClick = onBack)
         Text("Add a friend", style = MaterialTheme.typography.headlineMedium, color = colors.ink)
         PidginTextField(
             value = handle,
@@ -165,36 +148,9 @@ fun AddFriendScreen(state: FriendUiState, onBack: () -> Unit, onSendRequest: (St
     }
 }
 
-/** A person in a list: a small avatar, their name, and an italic @handle or note. */
-@Composable
-private fun PersonRow(
-    name: String,
-    meta: String?,
-    modifier: Modifier = Modifier,
-    title: String = name,
-    trailing: @Composable RowScope.() -> Unit
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ProfileAvatar(name, size = 36.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = PidginTheme.colors.ink
-            )
-            if (meta != null) Text(meta, style = PidginTheme.meta)
-        }
-        trailing()
-    }
-}
-
 /** A section heading with an optional action on the right. */
 @Composable
-private fun SectionHeading(title: String, action: @Composable () -> Unit = {}) {
+internal fun SectionHeading(title: String, action: @Composable () -> Unit = {}) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -205,122 +161,24 @@ private fun SectionHeading(title: String, action: @Composable () -> Unit = {}) {
     }
 }
 
+/** The Dovecote's line about friends: how many, any requests waiting, and the way in. */
 @Composable
-private fun FriendList(
-    state: FriendUiState,
-    onRefresh: () -> Unit,
-    onAddFriend: () -> Unit,
-    onRemove: (Profile) -> Unit
-) {
-    val colors = PidginTheme.colors
-    var confirmingId by remember { mutableStateOf<String?>(null) }
-    val idle = state.removingFriendId == null && state.respondingRequestId == null && !state.loading
-    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.itemGap)) {
+private fun FriendsSummary(friends: FriendUiState, onOpen: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.xs)) {
         SectionHeading("Friends") {
-            TextAction("Add a friend", onClick = onAddFriend, emphasis = TextActionEmphasis.Strong)
+            TextAction("See friends", onClick = onOpen, emphasis = TextActionEmphasis.Strong)
         }
-        when {
-            state.loading && state.friends.isEmpty() -> {
-                Text("Loading your friends...", style = PidginTheme.meta)
-            }
-            state.message != null -> {
-                Text(state.message, color = colors.sealInk)
-                TextAction("Retry loading friends", onClick = onRefresh, enabled = !state.loading)
-            }
-            state.friends.isEmpty() -> {
-                Text(
-                    "No friends yet. Add someone by their username to start writing.",
-                    style = PidginTheme.meta
+        Text(
+            when {
+                friends.loading && friends.friends.isEmpty() -> "Loading your friends..."
+                friends.message != null -> "Could not load your friends."
+                else -> friendsSummary(
+                    friendCount = friends.friends.size,
+                    requestCount = friends.pendingRequests.count { !it.sentByMe }
                 )
-            }
-            else -> state.friends.forEach { friend ->
-                val confirming = confirmingId == friend.id
-                PersonRow(
-                    name = friend.displayName,
-                    meta = if (confirming) null else "@${friend.handle}",
-                    title = if (confirming) {
-                        "Remove ${friend.displayName.substringBefore(' ')}?"
-                    } else {
-                        friend.displayName
-                    }
-                ) {
-                    when {
-                        state.removingFriendId == friend.id -> {
-                            TextAction("Removing...", onClick = {}, enabled = false)
-                        }
-                        confirming -> {
-                            TextAction(
-                                "Remove",
-                                onClick = {
-                                    confirmingId = null
-                                    onRemove(friend)
-                                },
-                                emphasis = TextActionEmphasis.Destructive,
-                                enabled = idle
-                            )
-                            TextAction("Keep", onClick = { confirmingId = null })
-                        }
-                        else -> TextAction(
-                            "Remove",
-                            onClick = { confirmingId = friend.id },
-                            enabled = idle
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PendingFriendRequests(
-    state: FriendUiState,
-    onRefresh: () -> Unit,
-    onRespond: (FriendRequest, FriendRequestResponse) -> Unit,
-    onWithdraw: (FriendRequest) -> Unit
-) {
-    val idle = state.respondingRequestId == null && !state.loading
-    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.itemGap)) {
-        SectionHeading("Requests") {
-            TextAction(
-                if (state.loading) "Refreshing..." else "Refresh",
-                onClick = onRefresh,
-                enabled = !state.loading
-            )
-        }
-        state.requestListMessage?.let { message ->
-            Text(message, color = PidginTheme.colors.sealInk)
-        }
-        state.pendingRequests.forEach { request ->
-            val other = request.otherProfile
-            if (request.sentByMe) {
-                PersonRow(other.displayName, meta = "Waiting on a reply") {
-                    TextAction(
-                        if (state.respondingRequestId == request.id) {
-                            "Withdrawing..."
-                        } else {
-                            "Withdraw"
-                        },
-                        onClick = { onWithdraw(request) },
-                        enabled = idle && state.removingFriendId == null
-                    )
-                }
-            } else {
-                PersonRow(other.displayName, meta = "Wants to write to you") {
-                    TextAction(
-                        "Accept",
-                        onClick = { onRespond(request, FriendRequestResponse.Accept) },
-                        emphasis = TextActionEmphasis.Strong,
-                        enabled = idle
-                    )
-                    TextAction(
-                        "Decline",
-                        onClick = { onRespond(request, FriendRequestResponse.Decline) },
-                        enabled = idle
-                    )
-                }
-            }
-        }
+            },
+            style = PidginTheme.meta
+        )
     }
 }
 

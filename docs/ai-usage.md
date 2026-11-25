@@ -10,6 +10,8 @@ which counts how much of our code is ai generated
 
 - Used ai to write queries for creating tables and policies for row level securities
 
+- Used Claude Code to fix a blank strip on the Sky map in wide windows.
+
 - Used ai to help setup kotlin toolchain. I needed assistance making sure that the cmd line
   init tools did not overwrite our readme and I used it to give me the commands to run
 

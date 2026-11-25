@@ -4,12 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequest
@@ -27,9 +29,11 @@ import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
-import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
+import ca.uwaterloo.cs346.pidgin.ui.components.PidginTextField
+import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.components.TextActionEmphasis
 import ca.uwaterloo.cs346.pidgin.ui.components.ThemeChips
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
@@ -71,7 +75,7 @@ fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
     }
 }
 
-/** The Dovecote tab: the signed-in user's profile, with editing and sign out. */
+/** The Dovecote tab: the signed-in user's profile, friends and requests, and sign out. */
 @Composable
 fun DovecoteScreen(
     viewModel: ProfileViewModel,
@@ -88,39 +92,40 @@ fun DovecoteScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = PidginTheme.colors
     val profile = state.profile ?: return
+    val hasRequests = friends.pendingRequests.isNotEmpty() || friends.requestListMessage != null
 
     PaperScreen(bottomBar = { PidginBottomBar(Tab.Dovecote, onTabSelected) }) {
         ScrollingColumn {
-            ThemeChips(modifier = Modifier.align(Alignment.End))
             if (state.editing) {
                 Text(
                     "Edit profile",
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.ink
                 )
-                ProfileForm(profile, state.busy, "Save", viewModel::update)
-                TextAction("Cancel", onClick = viewModel::cancelEditing)
+                ProfileForm(profile, state.busy, "Save", viewModel::update) {
+                    TextAction("Cancel", onClick = viewModel::cancelEditing)
+                }
+                StatusMessage(state.message)
             } else {
-                ProfileDetails(profile, email)
-                PidginButton(
-                    "Edit profile",
-                    onClick = viewModel::startEditing,
-                    enabled = !state.busy
-                )
-                PidginButton("Sign out", onClick = onSignOut, style = PidginButtonStyle.Outlined)
+                ProfileHeader(profile, editEnabled = !state.busy, onEdit = viewModel::startEditing)
+                Rule()
+                FriendList(friends, onRefreshFriends, onAddFriend, onRemoveFriend)
+                if (hasRequests) {
+                    Rule()
+                    PendingFriendRequests(
+                        friends,
+                        onRefreshFriends,
+                        onRespondToRequest,
+                        onWithdrawRequest
+                    )
+                }
+                friends.relationshipMessage?.let { message ->
+                    Text(message, color = colors.sealInk)
+                }
+                StatusMessage(state.message)
+                Rule()
+                DovecoteFooter(email, onSignOut)
             }
-            FriendList(friends, onRefreshFriends, onRemoveFriend)
-            PidginButton("Add friend by handle", onClick = onAddFriend)
-            PendingFriendRequests(
-                friends,
-                onRefreshFriends,
-                onRespondToRequest,
-                onWithdrawRequest
-            )
-            friends.relationshipMessage?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error)
-            }
-            StatusMessage(state.message)
         }
     }
 }
@@ -132,11 +137,11 @@ fun AddFriendScreen(state: FriendUiState, onBack: () -> Unit, onSendRequest: (St
     PaperScreen {
         TextAction("Back to the Dovecote", onClick = onBack)
         Text("Add a friend", style = MaterialTheme.typography.headlineMedium, color = colors.ink)
-        OutlinedTextField(
+        PidginTextField(
             value = handle,
             onValueChange = { handle = it },
-            label = { Text("Username") },
-            prefix = { Text("@") },
+            label = "Username",
+            prefix = "@",
             singleLine = true,
             enabled = !state.requestSending,
             modifier = Modifier.fillMaxWidth()
@@ -153,56 +158,114 @@ fun AddFriendScreen(state: FriendUiState, onBack: () -> Unit, onSendRequest: (St
                 color = if (message.startsWith("Friend request sent")) {
                     colors.ink2
                 } else {
-                    MaterialTheme.colorScheme.error
+                    colors.sealInk
                 }
             )
         }
     }
 }
 
+/** A person in a list: a small avatar, their name, and an italic @handle or note. */
 @Composable
-private fun FriendList(state: FriendUiState, onRefresh: () -> Unit, onRemove: (Profile) -> Unit) {
-    val colors = PidginTheme.colors
-    Text("Friends", style = MaterialTheme.typography.titleLarge, color = colors.ink)
-    when {
-        state.loading && state.friends.isEmpty() -> {
-            Text("Loading your friends...", color = colors.ink2)
-        }
-        state.message != null -> {
-            Text(state.message, color = MaterialTheme.colorScheme.error)
-            PidginButton(
-                "Retry loading friends",
-                onClick = onRefresh,
-                enabled = !state.loading
+private fun PersonRow(
+    name: String,
+    meta: String?,
+    modifier: Modifier = Modifier,
+    title: String = name,
+    trailing: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ProfileAvatar(name, size = 36.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = PidginTheme.colors.ink
             )
+            if (meta != null) Text(meta, style = PidginTheme.meta)
         }
-        state.friends.isEmpty() -> {
-            Text("No accepted friends yet.", color = colors.ink2)
+        trailing()
+    }
+}
+
+/** A section heading with an optional action on the right. */
+@Composable
+private fun SectionHeading(title: String, action: @Composable () -> Unit = {}) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+        action()
+    }
+}
+
+@Composable
+private fun FriendList(
+    state: FriendUiState,
+    onRefresh: () -> Unit,
+    onAddFriend: () -> Unit,
+    onRemove: (Profile) -> Unit
+) {
+    val colors = PidginTheme.colors
+    var confirmingId by remember { mutableStateOf<String?>(null) }
+    val idle = state.removingFriendId == null && state.respondingRequestId == null && !state.loading
+    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.itemGap)) {
+        SectionHeading("Friends") {
+            TextAction("Add a friend", onClick = onAddFriend, emphasis = TextActionEmphasis.Strong)
         }
-        else -> {
-            state.friends.forEach { friend ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        when {
+            state.loading && state.friends.isEmpty() -> {
+                Text("Loading your friends...", style = PidginTheme.meta)
+            }
+            state.message != null -> {
+                Text(state.message, color = colors.sealInk)
+                TextAction("Retry loading friends", onClick = onRefresh, enabled = !state.loading)
+            }
+            state.friends.isEmpty() -> {
+                Text(
+                    "No friends yet. Add someone by their username to start writing.",
+                    style = PidginTheme.meta
+                )
+            }
+            else -> state.friends.forEach { friend ->
+                val confirming = confirmingId == friend.id
+                PersonRow(
+                    name = friend.displayName,
+                    meta = if (confirming) null else "@${friend.handle}",
+                    title = if (confirming) {
+                        "Remove ${friend.displayName.substringBefore(' ')}?"
+                    } else {
+                        friend.displayName
+                    }
                 ) {
-                    Text(
-                        "${friend.displayName} (@${friend.handle})",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                        modifier = Modifier.weight(1f)
-                    )
-                    PidginButton(
-                        text = if (state.removingFriendId == friend.id) {
-                            "Removing..."
-                        } else {
-                            "Remove friend"
-                        },
-                        onClick = { onRemove(friend) },
-                        style = PidginButtonStyle.Outlined,
-                        enabled = state.removingFriendId == null &&
-                            state.respondingRequestId == null &&
-                            !state.loading
-                    )
+                    when {
+                        state.removingFriendId == friend.id -> {
+                            TextAction("Removing...", onClick = {}, enabled = false)
+                        }
+                        confirming -> {
+                            TextAction(
+                                "Remove",
+                                onClick = {
+                                    confirmingId = null
+                                    onRemove(friend)
+                                },
+                                emphasis = TextActionEmphasis.Destructive,
+                                enabled = idle
+                            )
+                            TextAction("Keep", onClick = { confirmingId = null })
+                        }
+                        else -> TextAction(
+                            "Remove",
+                            onClick = { confirmingId = friend.id },
+                            enabled = idle
+                        )
+                    }
                 }
             }
         }
@@ -216,60 +279,44 @@ private fun PendingFriendRequests(
     onRespond: (FriendRequest, FriendRequestResponse) -> Unit,
     onWithdraw: (FriendRequest) -> Unit
 ) {
-    val colors = PidginTheme.colors
-    Text("Pending friend requests", style = MaterialTheme.typography.titleLarge, color = colors.ink)
-    OutlinedButton(onClick = onRefresh, enabled = !state.loading) {
-        Text(if (state.loading) "Refreshing requests..." else "Refresh requests")
-    }
-    if (state.loading && state.pendingRequests.isEmpty()) {
-        Text("Loading requests...", color = colors.ink2)
-    } else if (state.pendingRequests.isEmpty() && state.requestListMessage == null) {
-        Text("No pending requests.", color = colors.ink2)
-    }
-
-    state.requestListMessage?.let { message ->
-        Text(message, color = MaterialTheme.colorScheme.error)
-    }
-
-    state.pendingRequests.forEach { request ->
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                if (request.sentByMe) {
-                    "${request.otherProfile.displayName} (@${request.otherProfile.handle}) · Pending"
-                } else {
-                    "${request.otherProfile.displayName} (@${request.otherProfile.handle})"
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.ink
+    val idle = state.respondingRequestId == null && !state.loading
+    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.itemGap)) {
+        SectionHeading("Requests") {
+            TextAction(
+                if (state.loading) "Refreshing..." else "Refresh",
+                onClick = onRefresh,
+                enabled = !state.loading
             )
+        }
+        state.requestListMessage?.let { message ->
+            Text(message, color = PidginTheme.colors.sealInk)
+        }
+        state.pendingRequests.forEach { request ->
+            val other = request.otherProfile
             if (request.sentByMe) {
-                PidginButton(
-                    text = if (state.respondingRequestId == request.id) {
-                        "Withdrawing..."
-                    } else {
-                        "Withdraw request"
-                    },
-                    onClick = { onWithdraw(request) },
-                    style = PidginButtonStyle.Outlined,
-                    enabled = state.respondingRequestId == null &&
-                        state.removingFriendId == null &&
-                        !state.loading
-                )
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PidginButton(
-                        text = "Accept",
-                        onClick = {
-                            onRespond(request, FriendRequestResponse.Accept)
+                PersonRow(other.displayName, meta = "Waiting on a reply") {
+                    TextAction(
+                        if (state.respondingRequestId == request.id) {
+                            "Withdrawing..."
+                        } else {
+                            "Withdraw"
                         },
-                        enabled = state.respondingRequestId == null && !state.loading
+                        onClick = { onWithdraw(request) },
+                        enabled = idle && state.removingFriendId == null
                     )
-                    PidginButton(
-                        text = "Decline",
-                        onClick = {
-                            onRespond(request, FriendRequestResponse.Decline)
-                        },
-                        enabled = state.respondingRequestId == null && !state.loading
+                }
+            } else {
+                PersonRow(other.displayName, meta = "Wants to write to you") {
+                    TextAction(
+                        "Accept",
+                        onClick = { onRespond(request, FriendRequestResponse.Accept) },
+                        emphasis = TextActionEmphasis.Strong,
+                        enabled = idle
+                    )
+                    TextAction(
+                        "Decline",
+                        onClick = { onRespond(request, FriendRequestResponse.Decline) },
+                        enabled = idle
                     )
                 }
             }
@@ -277,35 +324,66 @@ private fun PendingFriendRequests(
     }
 }
 
+/** The profile header: avatar, name, @handle and bio, with Edit in the top-right corner. */
 @Composable
-private fun ProfileDetails(profile: Profile, email: String) {
+private fun ProfileHeader(profile: Profile, editEnabled: Boolean, onEdit: () -> Unit) {
     val colors = PidginTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ProfileAvatar(profile.displayName)
-        Column {
+    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.xs)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            ProfileAvatar(profile.displayName, size = 72.dp)
+            TextAction("Edit", onClick = onEdit, enabled = editEnabled)
+        }
+        Spacer(Modifier.height(PidginTheme.spacing.s))
+        Text(
+            profile.displayName,
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.ink
+        )
+        Text("@${profile.handle}", style = PidginTheme.meta)
+        if (profile.bio.isNotEmpty()) {
+            Spacer(Modifier.height(PidginTheme.spacing.xs))
             Text(
-                profile.displayName,
-                style = MaterialTheme.typography.headlineMedium,
+                profile.bio,
+                style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
                 color = colors.ink
-            )
-            Text(
-                "@${profile.handle}",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink2
             )
         }
     }
-    if (profile.bio.isNotEmpty()) {
-        Text(profile.bio, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+}
+
+/** The paper choice, and who is signed in with the way out. */
+@Composable
+private fun DovecoteFooter(email: String, onSignOut: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.itemGap)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Paper",
+                style = MaterialTheme.typography.titleMedium,
+                color = PidginTheme.colors.ink
+            )
+            ThemeChips()
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Signed in as $email",
+                style = PidginTheme.meta,
+                modifier = Modifier.weight(1f)
+            )
+            TextAction("Sign out", onClick = onSignOut)
+        }
     }
-    Text(
-        "Signed in as $email",
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.ink2
-    )
 }
 
 @Composable
@@ -313,7 +391,8 @@ private fun ProfileForm(
     profile: Profile?,
     busy: Boolean,
     buttonText: String,
-    onSubmit: (String, String, String) -> Unit
+    onSubmit: (String, String, String) -> Unit,
+    secondary: @Composable () -> Unit = {}
 ) {
     var handle by remember { mutableStateOf(profile?.handle.orEmpty()) }
     var displayName by remember { mutableStateOf(profile?.displayName.orEmpty()) }
@@ -322,42 +401,48 @@ private fun ProfileForm(
 
     // Live preview so users see their initials circle while typing their name.
     ProfileAvatar(displayName)
-    OutlinedTextField(
+    PidginTextField(
         value = handle,
         onValueChange = { handle = it },
-        label = { Text("Username") },
-        prefix = { Text("@") },
-        supportingText = { Text("3-30 letters, numbers, or underscores") },
+        label = "Username",
+        prefix = "@",
+        supportingText = "3-30 letters, numbers, or underscores",
         singleLine = true,
         enabled = !busy,
         modifier = Modifier.fillMaxWidth()
     )
-    OutlinedTextField(
+    PidginTextField(
         value = displayName,
         onValueChange = { displayName = it },
-        label = { Text("Name") },
-        supportingText = { Text("First and last name") },
+        label = "Name",
+        supportingText = "First and last name",
         singleLine = true,
         enabled = !busy,
         modifier = Modifier.fillMaxWidth()
     )
-    OutlinedTextField(
+    PidginTextField(
         value = bio,
         onValueChange = { if (it.length <= maxBio) bio = it },
-        label = { Text("Bio (optional)") },
-        supportingText = { Text("${bio.length} / $maxBio") },
+        label = "Bio (optional)",
+        supportingText = "${bio.length} / $maxBio",
         minLines = 2,
         maxLines = 4,
         enabled = !busy,
         modifier = Modifier.fillMaxWidth()
     )
-    PidginButton(buttonText, onClick = { onSubmit(handle, displayName, bio) }, enabled = !busy)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PidginButton(buttonText, onClick = { onSubmit(handle, displayName, bio) }, enabled = !busy)
+        secondary()
+    }
 }
 
 @Composable
 private fun StatusMessage(message: String?) {
     message?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium, color = PidginTheme.colors.ink2)
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = PidginTheme.colors.sealInk)
     }
 }
 
@@ -366,7 +451,7 @@ private fun StatusMessage(message: String?) {
 private fun ScrollingColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.xl),
         content = content
     )
 }

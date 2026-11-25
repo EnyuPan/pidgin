@@ -26,6 +26,8 @@ which counts how much of our code is ai generated
 - Used ai to research and assist for how to write architecture.md. AI also reviewed my work and
   helped make changes
 
+- Used Claude Code to redesign the UI (design system, Desk, Dovecote).
+
 ## David
 
 - Used Claude Code to turn the Sky into a real street map: Web Mercator map math with

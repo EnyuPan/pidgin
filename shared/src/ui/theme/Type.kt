@@ -43,7 +43,7 @@ internal fun pidginTypography(body: FontFamily, script: FontFamily) = Typography
         fontFamily = body,
         fontWeight = FontWeight.Medium,
         fontSize = 34.sp,
-        lineHeight = 37.sp
+        lineHeight = 38.sp
     ),
     headlineSmall = TextStyle(
         fontFamily = body,
@@ -52,10 +52,16 @@ internal fun pidginTypography(body: FontFamily, script: FontFamily) = Typography
         lineHeight = 31.sp
     ),
     // Section headings such as "In flight".
-    titleLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 22.sp),
-    titleMedium = TextStyle(fontFamily = body, fontSize = 19.sp, lineHeight = 24.sp),
-    bodyLarge = TextStyle(fontFamily = body, fontSize = 19.sp, lineHeight = 27.sp),
-    bodyMedium = TextStyle(fontFamily = body, fontSize = 17.sp, lineHeight = 23.sp),
+    titleLarge = TextStyle(
+        fontFamily = body,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp
+    ),
+    // Row titles such as "From Enyu Pan, Waterloo".
+    titleMedium = TextStyle(fontFamily = body, fontSize = 20.sp, lineHeight = 26.sp),
+    bodyLarge = TextStyle(fontFamily = body, fontSize = 19.sp, lineHeight = 28.sp),
+    bodyMedium = TextStyle(fontFamily = body, fontSize = 17.sp, lineHeight = 24.sp),
     bodySmall = TextStyle(fontFamily = body, fontSize = 15.sp, lineHeight = 20.sp),
     labelLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.Medium, fontSize = 19.sp),
     labelMedium = TextStyle(fontFamily = body, fontSize = 16.sp),

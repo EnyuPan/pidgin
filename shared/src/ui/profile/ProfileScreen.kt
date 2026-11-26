@@ -3,12 +3,16 @@ package ca.uwaterloo.cs346.pidgin.ui.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +26,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
+import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileInterests
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
@@ -210,6 +215,13 @@ private fun ProfileHeader(profile: Profile, editEnabled: Boolean, onEdit: () -> 
                 color = colors.ink
             )
         }
+        if (profile.interests.isNotEmpty()) {
+            Text(
+                "Interests: ${profile.interests.joinToString(" · ")}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.ink
+            )
+        }
     }
 }
 
@@ -249,12 +261,13 @@ private fun ProfileForm(
     profile: Profile?,
     busy: Boolean,
     buttonText: String,
-    onSubmit: (String, String, String) -> Unit,
+    onSubmit: (String, String, String, List<String>) -> Unit,
     secondary: @Composable () -> Unit = {}
 ) {
     var handle by remember { mutableStateOf(profile?.handle.orEmpty()) }
     var displayName by remember { mutableStateOf(profile?.displayName.orEmpty()) }
     var bio by remember { mutableStateOf(profile?.bio.orEmpty()) }
+    var interests by remember { mutableStateOf(profile?.interests.orEmpty()) }
     val maxBio = ProfileUseCases.MAX_BIO_LENGTH
 
     // Live preview so users see their initials circle while typing their name.
@@ -288,11 +301,39 @@ private fun ProfileForm(
         enabled = !busy,
         modifier = Modifier.fillMaxWidth()
     )
+    Text("Select your top 3 interests (optional)", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "${interests.size} / ${ProfileInterests.MAX_INTERESTS}",
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(max = 220.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        ProfileInterests.categories.forEach { (category, options) ->
+            Text(category, style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { interest ->
+                    val selected = interest in interests
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            interests = if (selected) interests - interest else interests + interest
+                        },
+                        label = { Text(interest) },
+                        enabled = !busy &&
+                            (selected || interests.size < ProfileInterests.MAX_INTERESTS)
+                    )
+                }
+            }
+        }
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PidginButton(buttonText, onClick = { onSubmit(handle, displayName, bio) }, enabled = !busy)
+        PidginButton(buttonText, onClick = { onSubmit(handle, displayName, bio, interests) }, enabled = !busy)
         secondary()
     }
 }

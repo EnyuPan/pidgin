@@ -4,7 +4,8 @@ data class Profile(
     val id: String,
     val handle: String,
     val displayName: String,
-    val bio: String = ""
+    val bio: String = "",
+    val interests: List<String> = emptyList()
 )
 
 interface ProfileRepository {

@@ -40,6 +40,32 @@ class ProfileUseCasesTest {
     }
 
     @Test
+    fun `interests are validated on create and update`() = runTest {
+        val interests = listOf("Art", "Reading", "Hiking")
+        assertEquals(interests, profiles.createProfile("valid", "Name", "", interests).interests)
+        assertEquals(
+            emptyList(),
+            profiles.updateProfile("valid", "Name", "", emptyList()).interests
+        )
+        val invalid = listOf(listOf("Art", "Art"), listOf("Unknown"), interests + "Music")
+        for (selection in invalid) {
+            assertFailsWith<IllegalArgumentException> {
+                profiles.createProfile("valid", "Name", "", selection)
+            }
+            assertFailsWith<IllegalArgumentException> {
+                profiles.updateProfile("valid", "Name", "", selection)
+            }
+        }
+        assertEquals(2, saved.size)
+    }
+
+    @Test
+    fun `update defaults interests to empty`() = runTest {
+        saved += Profile("user-123", "valid", "Name", interests = listOf("Music"))
+        assertEquals(emptyList(), profiles.updateProfile("valid", "New name", "").interests)
+    }
+
+    @Test
     fun `reject handle with invalid characters`() = runTest {
         assertFailsWith<IllegalArgumentException> {
             profiles.createProfile("bad-handle", "Name", "")

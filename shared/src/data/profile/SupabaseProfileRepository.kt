@@ -18,6 +18,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -115,19 +117,22 @@ class SupabaseProfileRepository(
         put("handle", handle)
         put("display_name", displayName)
         put("bio", bio)
+        put("interests", buildJsonArray { interests.forEach { add(JsonPrimitive(it)) } })
     }.toString()
 
     private fun JsonObject.toProfile() = Profile(
         id = checkNotNull(string("id")),
         handle = checkNotNull(string("handle")),
         displayName = checkNotNull(string("display_name")),
-        bio = string("bio").orEmpty()
+        bio = string("bio").orEmpty(),
+        interests = this["interests"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }
+            ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
     )
 
     private fun JsonObject.string(key: String) = this[key]?.jsonPrimitive?.contentOrNull
 
     private companion object {
-        const val COLUMNS = "id,handle,display_name,bio"
+        const val COLUMNS = "id,handle,display_name,bio,interests"
 
         // Postgres error codes returned by PostgREST.
         const val UNIQUE_VIOLATION = "23505"

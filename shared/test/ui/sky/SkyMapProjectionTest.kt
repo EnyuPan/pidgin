@@ -163,6 +163,23 @@ class SkyMapProjectionTest {
     }
 
     @Test
+    fun `flight arc angle tilts upward on ascent and downward on descent`() {
+        val from = ScreenPoint(100f, 500f)
+        val to = ScreenPoint(700f, 500f)
+
+        val startAngle = SkyMapProjection.arcAngle(from, to, 0f)
+        val midAngle = SkyMapProjection.arcAngle(from, to, 0.5f)
+        val endAngle = SkyMapProjection.arcAngle(from, to, 1f)
+
+        assertTrue(startAngle < 0f, "climbs upward on launch (negative y in screen coordinates)")
+        assertEquals(0f, midAngle, 0.01f)
+        assertTrue(
+            endAngle > 0f,
+            "descends downward on approach (positive y in screen coordinates)"
+        )
+    }
+
+    @Test
     fun `a tile's parent is the quarter it came from`() {
         assertEquals(TileKey(9, 141, 187), TileKey(10, 282, 374).parent)
         assertNull(TileKey(0, 0, 0).parent)

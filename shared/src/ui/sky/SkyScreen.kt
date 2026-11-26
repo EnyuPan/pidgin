@@ -62,12 +62,14 @@ import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
+import ca.uwaterloo.cs346.pidgin.ui.components.DefaultPigeonColor
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
+import ca.uwaterloo.cs346.pidgin.ui.components.drawPigeon
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.Camera
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.TileKey
@@ -412,6 +414,8 @@ private fun SkyMap(
                 drawTile(tile, MapLayer.Labels, bitmaps, nameTint, maxFallbackLevels = 0)
             }
             // Your pigeons in flight: dashed arcs from origin to destination.
+            val pigeonSize = with(density) { 28.dp.toPx() }
+            val pigeonColor = DefaultPigeonColor
             inFlight.forEach { letter ->
                 drawFlightArc(
                     from = SkyMapProjection.toScreen(
@@ -428,9 +432,10 @@ private fun SkyMap(
                     ),
                     progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat(),
                     ink = colors.ink,
-                    pigeon = colors.seal,
+                    pigeon = pigeonColor,
                     paper = colors.paper,
-                    width = thinLine * 1.5f
+                    width = thinLine * 1.5f,
+                    pigeonSize = pigeonSize
                 )
             }
         }
@@ -702,7 +707,7 @@ private const val MAX_FALLBACK_LEVELS = 3
 
 /**
  * A pigeon's route: a dashed arc from where it left to where it lands, with the pigeon
- * itself drawn [progress] of the way along, in seal red so it reads as the moving thing.
+ * itself drawn [progress] of the way along.
  */
 private fun DrawScope.drawFlightArc(
     from: SkyMapProjection.ScreenPoint,
@@ -711,7 +716,8 @@ private fun DrawScope.drawFlightArc(
     ink: Color,
     pigeon: Color,
     paper: Color,
-    width: Float
+    width: Float,
+    pigeonSize: Float = 28f
 ) {
     val control = SkyMapProjection.arcControl(from, to)
     val path = Path().apply {
@@ -726,8 +732,14 @@ private fun DrawScope.drawFlightArc(
     drawCircle(ink, radius = width * 2.5f, center = Offset(from.x, from.y))
     drawCircle(ink, radius = width * 2.5f, center = Offset(to.x, to.y), style = Stroke(width))
     val now = SkyMapProjection.arcPoint(from, to, progress)
-    drawCircle(paper, radius = width * 5f, center = Offset(now.x, now.y))
-    drawCircle(pigeon, radius = width * 3.5f, center = Offset(now.x, now.y))
+    val angle = SkyMapProjection.arcAngle(from, to, progress)
+    drawPigeon(
+        center = Offset(now.x, now.y),
+        angleDegrees = angle,
+        color = pigeon,
+        paperColor = paper,
+        size = pigeonSize
+    )
 }
 
 private fun DrawScope.drawInkLine(points: List<Offset>, color: Color, width: Float) {

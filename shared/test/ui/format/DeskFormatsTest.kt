@@ -40,4 +40,12 @@ class DeskFormatsTest {
         assertEquals("Good evening", DeskFormats.greeting(LocalTime(20, 30)))
         assertEquals("Good evening", DeskFormats.greeting(LocalTime(2, 0)))
     }
+
+    @Test
+    fun remainingPigeonsReadsClearly() {
+        assertEquals("3 pigeons remaining", DeskFormats.remainingPigeons(3))
+        assertEquals("2 pigeons remaining", DeskFormats.remainingPigeons(2))
+        assertEquals("1 pigeon remaining", DeskFormats.remainingPigeons(1))
+        assertEquals("0 pigeons remaining", DeskFormats.remainingPigeons(0))
+    }
 }

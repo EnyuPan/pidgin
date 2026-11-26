@@ -45,6 +45,11 @@ object DeskFormats {
         return "$day$suffix"
     }
 
+    fun remainingPigeons(remaining: Int): String = when (remaining) {
+        1 -> "1 pigeon remaining"
+        else -> "$remaining pigeons remaining"
+    }
+
     private fun dayName(day: DayOfWeek): String = day.name.lowercase().replaceFirstChar {
         it.uppercase()
     }

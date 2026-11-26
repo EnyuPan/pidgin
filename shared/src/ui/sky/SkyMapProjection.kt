@@ -3,6 +3,7 @@ package ca.uwaterloo.cs346.pidgin.ui.sky
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.ln
@@ -241,6 +242,20 @@ object SkyMapProjection {
             u * u * from.x + 2 * u * t * control.x + t * t * to.x,
             u * u * from.y + 2 * u * t * control.y + t * t * to.y
         )
+    }
+
+    /** Angle in degrees of the flight arc tangent at [progress] (0..1) from [from] to [to]. */
+    fun arcAngle(from: ScreenPoint, to: ScreenPoint, progress: Float): Float {
+        val control = arcControl(from, to)
+        val t = progress.coerceIn(0f, 1f)
+        val dx = 2 * (1 - t) * (control.x - from.x) + 2 * t * (to.x - control.x)
+        val dy = 2 * (1 - t) * (control.y - from.y) + 2 * t * (to.y - control.y)
+        if (dx == 0f && dy == 0f) {
+            val fallbackDx = to.x - from.x
+            val fallbackDy = to.y - from.y
+            return (atan2(fallbackDy.toDouble(), fallbackDx.toDouble()) * 180.0 / PI).toFloat()
+        }
+        return (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat()
     }
 
     private const val ARC_BOW = 0.25f

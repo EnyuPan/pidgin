@@ -43,13 +43,12 @@ class SupabaseLetterRepository(
         return rows(response).single()
     }
 
-    override suspend fun sentBy(profileId: String): List<Letter> =
-        client.get(lettersUrl) {
-            signedIn()
-            parameter("select", LETTER_SELECT)
-            parameter("sender_id", "eq.$profileId")
-            parameter("order", "sent_at.desc")
-        }.let { rows(it) }
+    override suspend fun sentBy(profileId: String): List<Letter> = client.get(lettersUrl) {
+        signedIn()
+        parameter("select", LETTER_SELECT)
+        parameter("sender_id", "eq.$profileId")
+        parameter("order", "sent_at.desc")
+    }.let { rows(it) }
 
     override suspend fun receivedBy(profileId: String, now: Instant): List<Letter> =
         client.get(lettersUrl) {

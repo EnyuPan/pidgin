@@ -6,7 +6,8 @@ import kotlin.time.Instant
 class LetterUseCases(
     private val letters: LetterRepository,
     private val profiles: ProfileUseCases,
-    private val clock: LetterClock
+    private val clock: LetterClock,
+    val maxInFlight: Int = MAX_IN_FLIGHT_PIGEONS
 ) {
     fun now(): Instant = clock.now()
 
@@ -43,6 +44,11 @@ class LetterUseCases(
             "No Pidgin user has that username."
         }
 
+        val inFlightCount = sent().count { it.arrivesAt > clock.now() }
+        check(inFlightCount < maxInFlight) {
+            PIGEONS_IN_FLIGHT_LIMIT_MESSAGE
+        }
+
         val now = clock.now()
         val distance = distanceKm(origin, destination)
         val flightTime = pigeonFlightTime(origin, destination)
@@ -64,6 +70,12 @@ class LetterUseCases(
                 distanceKm = distance
             )
         )
+    }
+
+    companion object {
+        const val MAX_IN_FLIGHT_PIGEONS = 3
+        const val PIGEONS_IN_FLIGHT_LIMIT_MESSAGE =
+            "All your pigeons are in flight. Wait for them to return."
     }
 }
 

@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
+import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
+import ca.uwaterloo.cs346.pidgin.ui.components.FlightProgressBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
@@ -82,7 +84,15 @@ fun LetterDeskScreen(
                 color = colors.ink
             )
             Spacer(Modifier.height(16.dp))
-            PidginButton("Write a letter", onClick = onWriteLetter)
+            PidginButton("Write a letter", onClick = onWriteLetter, enabled = state.canWriteLetter)
+            if (!state.canWriteLetter) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "All your pigeons are in flight. Wait for them to return.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink2
+                )
+            }
             TextAction(
                 if (state.refreshing) "Watching the skies..." else "Look to the skies",
                 onClick = { if (!state.refreshing) onRefresh() }
@@ -93,7 +103,8 @@ fun LetterDeskScreen(
             LetterSection(
                 title = "In flight",
                 letters = state.inFlight,
-                emptyText = if (state.loading) "Fetching your letters..." else "No pigeons out."
+                emptyText = if (state.loading) "Fetching your letters..." else "No pigeons out.",
+                headerExtra = DeskFormats.remainingPigeons(state.remainingPigeons)
             ) { letter ->
                 InFlightRow(letter, now)
             }
@@ -111,29 +122,40 @@ fun LetterDeskScreen(
 @Composable
 private fun InFlightRow(letter: Letter, now: kotlin.time.Instant) {
     val colors = PidginTheme.colors
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "To ${letter.recipientName}, ${letter.destination.name}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink
+                )
+                Text(
+                    LetterTimeFormats.lands(now, letter.arrivesAt),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink2
+                )
+            }
             Text(
-                "To ${letter.recipientName}, ${letter.destination.name}",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink
-            )
-            Text(
-                LetterTimeFormats.lands(now, letter.arrivesAt),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.ink2
+                "In flight",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.ink2,
+                modifier = Modifier
+                    .border(1.dp, colors.rule, MaterialTheme.shapes.extraLarge)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
             )
         }
-        Text(
-            "In flight",
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.ink2,
-            modifier = Modifier
-                .border(1.dp, colors.rule, MaterialTheme.shapes.extraLarge)
-                .padding(horizontal = 12.dp, vertical = 5.dp)
+        val progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat()
+        FlightProgressBar(
+            progress = progress,
+            modifier = Modifier.fillMaxWidth().height(20.dp),
+            pigeonSize = 18.dp
         )
     }
 }
@@ -178,10 +200,26 @@ private fun LetterSection(
     title: String,
     letters: List<Letter>,
     emptyText: String,
+    headerExtra: String? = null,
     row: @Composable (Letter) -> Unit
 ) {
     Spacer(Modifier.height(18.dp))
-    Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+    if (headerExtra != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+            Text(
+                headerExtra,
+                style = MaterialTheme.typography.bodyMedium,
+                color = PidginTheme.colors.ink2
+            )
+        }
+    } else {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
+    }
     Spacer(Modifier.height(8.dp))
     if (letters.isEmpty()) {
         Text(
@@ -291,6 +329,7 @@ fun LetterDetailScreen(
             PidginButton(
                 "Write back",
                 onClick = { onWriteBack(letter) },
+                enabled = state.canWriteLetter,
                 modifier = Modifier.weight(1f)
             )
         }

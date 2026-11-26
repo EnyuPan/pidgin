@@ -12,6 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.sp
 
 private val LocalPalette = staticCompositionLocalOf { Vellum }
 private val LocalScript = staticCompositionLocalOf<ScriptStyles> { error("No PidginTheme") }
@@ -56,7 +59,7 @@ fun PidginTheme(content: @Composable () -> Unit) {
             surfaceContainerHighest = palette.paper2,
             outline = palette.rule,
             outlineVariant = palette.rule,
-            error = palette.seal
+            error = palette.sealInk
         )
     } else {
         lightColorScheme(
@@ -75,7 +78,7 @@ fun PidginTheme(content: @Composable () -> Unit) {
             surfaceContainerHighest = palette.paper2,
             outline = palette.rule,
             outlineVariant = palette.rule,
-            error = palette.seal
+            error = palette.sealInk
         )
     }
 
@@ -98,6 +101,21 @@ object PidginTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalPalette.current
+
+    /** The spacing scale. It never changes, so it needs no composition local. */
+    val spacing = PidginSpacing
+
+    val shapes = PidginShapes
+
+    /** Italic metadata lines ("Landed 11 days ago", "@handle") in the quieter ink. */
+    val meta: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.typography.labelMedium.copy(
+            fontStyle = FontStyle.Italic,
+            lineHeight = 22.sp,
+            color = colors.ink2
+        )
 
     val script: ScriptStyles
         @Composable

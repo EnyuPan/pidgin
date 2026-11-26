@@ -59,7 +59,11 @@ fun WaxSeal(name: String, modifier: Modifier = Modifier, size: Dp = 68.dp) {
     ) {
         Text(
             name.firstOrNull()?.uppercase() ?: "P",
-            style = PidginTheme.script.date,
+            // The initial scales with the seal, so a small seal stays legible.
+            style = PidginTheme.script.date.copy(
+                fontSize = (size.value * 0.44f).sp,
+                lineHeight = TextUnit.Unspecified
+            ),
             color = colors.onSeal
         )
     }

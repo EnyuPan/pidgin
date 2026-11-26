@@ -17,7 +17,9 @@ data class PidginPalette(
     val rule: Color,
     val accent: Color,
     val seal: Color,
-    val onSeal: Color
+    val onSeal: Color,
+    /** Wax-red *text* that stays legible on paper: errors and destructive actions. */
+    val sealInk: Color
 )
 
 /** The light direction. */
@@ -29,7 +31,8 @@ val Vellum = PidginPalette(
     rule = Color(0xFFD8CFBF),
     accent = Color(0xFFB07C86),
     seal = Color(0xFF8A3A44),
-    onSeal = Color(0xFFF5F0E6)
+    onSeal = Color(0xFFF5F0E6),
+    sealInk = Color(0xFF8A3A44)
 )
 
 /** The dark direction, used when the system is in dark mode. */
@@ -41,5 +44,6 @@ val Midnight = PidginPalette(
     rule = Color(0xFF2E3550),
     accent = Color(0xFFC48C96),
     seal = Color(0xFF8A3A44),
-    onSeal = Color(0xFFF5F0E6)
+    onSeal = Color(0xFFF5F0E6),
+    sealInk = Color(0xFFE0909A)
 )

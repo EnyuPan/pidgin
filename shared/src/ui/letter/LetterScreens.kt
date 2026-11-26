@@ -1,17 +1,24 @@
 package ca.uwaterloo.cs346.pidgin.ui.letter
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +31,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
@@ -39,7 +55,6 @@ import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Postmark
-import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
@@ -47,13 +62,17 @@ import ca.uwaterloo.cs346.pidgin.ui.components.ruledPaper
 import ca.uwaterloo.cs346.pidgin.ui.format.DeskFormats
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
+import kotlin.math.floor
+import kotlin.math.max
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
  * The Desk (docs/wire-vellum.png, screen 2): today's date in script, a greeting, then
- * what's flying and what's landed. Unopened letters keep their seal.
+ * what's flying and what's landed. Letters in flight are journey lines with a pigeon on
+ * them; letters that landed are a grid of envelopes, unopened ones still sealed.
  */
 @Composable
 fun LetterDeskScreen(
@@ -67,130 +86,271 @@ fun LetterDeskScreen(
     val now = Clock.System.now()
     val local = now.toLocalDateTime(TimeZone.currentSystemDefault())
     val colors = PidginTheme.colors
+    val spacing = PidginTheme.spacing
     PaperScreen(bottomBar = { PidginBottomBar(Tab.Desk, onTabSelected) }) {
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Top
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
         ) {
-            Text(
-                DeskFormats.scriptDate(local.date),
-                style = PidginTheme.script.date,
-                color = colors.ink
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "${DeskFormats.greeting(local.time)}, $greetingName.",
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.ink
-            )
-            Spacer(Modifier.height(16.dp))
-            PidginButton("Write a letter", onClick = onWriteLetter, enabled = state.canWriteLetter)
-            if (!state.canWriteLetter) {
-                Spacer(Modifier.height(4.dp))
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.s),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Text(
+                        DeskFormats.scriptDate(local.date),
+                        style = PidginTheme.script.date,
+                        color = colors.ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextAction(
+                        if (state.refreshing) "Checking..." else "Check for letters",
+                        onClick = onRefresh,
+                        enabled = !state.refreshing
+                    )
+                }
+                Spacer(Modifier.height(spacing.s))
                 Text(
-                    "All your pigeons are in flight. Wait for them to return.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.ink2
+                    "${DeskFormats.greeting(local.time)}, $greetingName.",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.ink
                 )
-            }
-            TextAction(
-                if (state.refreshing) "Watching the skies..." else "Look to the skies",
-                onClick = { if (!state.refreshing) onRefresh() }
-            )
-            state.message?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(spacing.l))
+                PidginButton(
+                    "Write a letter",
+                    onClick = onWriteLetter,
+                    enabled = state.canWriteLetter
+                )
+                if (!state.canWriteLetter) {
+                    Spacer(Modifier.height(spacing.s))
+                    Text(
+                        "All your pigeons are in flight. Wait for them to return.",
+                        style = PidginTheme.meta
+                    )
+                }
+                state.message?.let {
+                    Spacer(Modifier.height(spacing.m))
+                    Text(it, color = colors.sealInk)
+                }
             }
             LetterSection(
                 title = "In flight",
-                letters = state.inFlight,
-                emptyText = if (state.loading) "Fetching your letters..." else "No pigeons out.",
-                headerExtra = DeskFormats.remainingPigeons(state.remainingPigeons)
-            ) { letter ->
-                InFlightRow(letter, now)
+                trailing = DeskFormats.remainingPigeons(state.remainingPigeons),
+                isEmpty = state.inFlight.isEmpty(),
+                emptyText = if (state.loading) {
+                    "Fetching your letters..."
+                } else {
+                    "No pigeons out. Write a letter and one will set off."
+                }
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.l)) {
+                    val textMeasurer = rememberTextMeasurer()
+                    val metaStyle = PidginTheme.meta
+                    val density = LocalDensity.current
+
+                    // One slot width per side, shared by every journey, so the lines line up.
+                    fun slot(labels: List<String>): Dp = with(density) {
+                        val widest = labels.maxOfOrNull {
+                            textMeasurer.measure(it, metaStyle, maxLines = 1).size.width
+                        } ?: 0
+                        widest.toDp().coerceAtMost(MAX_CITY_SLOT)
+                    }
+                    val originSlot = slot(state.inFlight.map { it.origin.name })
+                    val destinationSlot = slot(state.inFlight.map { it.destination.name })
+                    state.inFlight.forEach { JourneyLine(it, now, originSlot, destinationSlot) }
+                }
             }
             LetterSection(
                 title = "Received",
-                letters = state.received,
-                emptyText = if (state.loading) "Fetching your letters..." else "Nothing has landed."
-            ) { letter ->
-                ReceivedRow(letter, now, onOpen = { onOpenLetter(letter) })
-            }
-        }
-    }
-}
-
-@Composable
-private fun InFlightRow(letter: Letter, now: kotlin.time.Instant) {
-    val colors = PidginTheme.colors
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    "To ${letter.recipientName}, ${letter.destination.name}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.ink
-                )
-                Text(
-                    LetterTimeFormats.lands(now, letter.arrivesAt),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.ink2
-                )
-            }
-            Text(
-                "In flight",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.ink2,
-                modifier = Modifier
-                    .border(1.dp, colors.rule, MaterialTheme.shapes.extraLarge)
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-            )
-        }
-        val progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat()
-        FlightProgressBar(
-            progress = progress,
-            modifier = Modifier.fillMaxWidth().height(20.dp),
-            pigeonSize = 18.dp
-        )
-    }
-}
-
-@Composable
-private fun ReceivedRow(letter: Letter, now: kotlin.time.Instant, onOpen: () -> Unit) {
-    val colors = PidginTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                "From ${letter.senderName}, ${letter.origin.name}",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink
-            )
-            Text(
-                if (letter.isUnread) {
-                    "${LetterTimeFormats.landed(now, letter.arrivesAt)}. Unopened."
+                isEmpty = state.received.isEmpty(),
+                emptyText = if (state.loading) {
+                    "Fetching your letters..."
                 } else {
-                    letter.body.lineSequence().firstOrNull { it.isNotBlank() } ?: ""
-                },
+                    "Nothing has landed yet."
+                }
+            ) {
+                // Unopened letters first; each group keeps its own order.
+                val ordered = state.received.sortedBy { !it.isUnread }
+                EnvelopeGrid(ordered, now, onOpenLetter)
+            }
+        }
+    }
+}
+
+private val MAX_CITY_SLOT = 120.dp
+
+/** One journey: origin and destination on a line, with the pigeon at the progress point. */
+@Composable
+private fun JourneyLine(letter: Letter, now: Instant, originSlot: Dp, destinationSlot: Dp) {
+    val colors = PidginTheme.colors
+    val lands = LetterTimeFormats.lands(now, letter.arrivesAt)
+    val progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat()
+    val landsText = lands.replaceFirstChar { it.lowercase() }
+    val description = "Letter to ${letter.recipientName}, " +
+        "${letter.origin.name} to ${letter.destination.name}, $landsText"
+    Column(
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = description
+        },
+        verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.xs)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                letter.origin.name,
+                style = PidginTheme.meta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(originSlot)
+            )
+            FlightProgressBar(
+                progress = progress,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(28.dp)
+                    .padding(horizontal = PidginTheme.spacing.s),
+                pigeonSize = 18.dp
+            )
+            Text(
+                letter.destination.name,
+                style = PidginTheme.meta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(destinationSlot)
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "To ${letter.recipientName}",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(PidginTheme.spacing.s))
+            Text(lands, style = PidginTheme.meta, maxLines = 1)
+        }
+    }
+}
+
+/** Columns of equal tiles: as many 200dp tiles (plus gaps) as fit, at least one. */
+private const val TILE_MIN_WIDTH_DP = 200
+
+@Composable
+private fun EnvelopeGrid(letters: List<Letter>, now: Instant, onOpen: (Letter) -> Unit) {
+    val gap = PidginTheme.spacing.l
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = max(1, floor((maxWidth + gap) / (TILE_MIN_WIDTH_DP.dp + gap)).toInt())
+        val tileWidth = (maxWidth - gap * (columns - 1)) / columns
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            letters.chunked(columns).forEach { rowLetters ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    rowLetters.forEach { letter ->
+                        EnvelopeTile(
+                            letter,
+                            now,
+                            Modifier.width(tileWidth),
+                            compact = columns == 1
+                        ) { onOpen(letter) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A received letter drawn as an envelope: flap lines to a point, a wax seal on the point
+ * while unopened, and the sender's address in the bottom-left corner.
+ */
+@Composable
+private fun EnvelopeTile(
+    letter: Letter,
+    now: Instant,
+    modifier: Modifier,
+    compact: Boolean,
+    onOpen: () -> Unit
+) {
+    val colors = PidginTheme.colors
+    val shape = RoundedCornerShape(6.dp)
+    val unread = letter.isUnread
+    val status = if (unread) "unopened" else "opened"
+    val snippet = letter.body.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    val flapAlpha = if (unread) 0.7f else 0.35f
+    // The short phone envelope has less room, so its flap point sits higher and its seal is smaller.
+    val flapPoint = if (compact) 0.3f else 0.34f
+    val sealSize = if (compact) 28.dp else 34.dp
+    Box(
+        modifier = modifier
+            // A single column (phones) gets a short, wide envelope instead of a tall one.
+            .then(
+                if (compact) {
+                    Modifier.height(132.dp)
+                } else {
+                    Modifier.heightIn(min = 150.dp).aspectRatio(1.6f)
+                }
+            )
+            .clip(shape)
+            .background(colors.paper2)
+            .border(1.dp, colors.ink2.copy(alpha = 0.5f), shape)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .semantics {
+                contentDescription =
+                    "Letter from ${letter.senderName}, ${letter.origin.name}, $status"
+            }
+            .drawBehind {
+                val point = Offset(size.width / 2, size.height * flapPoint)
+                val stroke = 1.dp.toPx()
+                val line = colors.ink2.copy(alpha = flapAlpha)
+                drawLine(line, Offset(0f, 0f), point, stroke)
+                drawLine(line, Offset(size.width, 0f), point, stroke)
+            }
+    ) {
+        if (unread) {
+            // The seal sits on the flap point, at the flap point: the tile's top part is
+            // a box whose bottom edge is the point, and the seal hangs half its size below it.
+            Column(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.weight(flapPoint).fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    WaxSeal(
+                        letter.senderName,
+                        size = sealSize,
+                        modifier = Modifier.offset(y = sealSize / 2)
+                    )
+                }
+                Spacer(Modifier.weight(1f - flapPoint))
+            }
+        }
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(
+                horizontal = PidginTheme.spacing.m,
+                vertical = PidginTheme.spacing.s
+            )
+        ) {
+            Text(
+                letter.senderName,
+                style = PidginTheme.script.stamp,
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                letter.origin.name,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.ink2,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-        // Unopened letters keep their wax seal.
-        if (letter.isUnread) {
-            WaxSeal(letter.senderName, size = 36.dp)
+            Text(
+                if (unread) LetterTimeFormats.landed(now, letter.arrivesAt) else snippet,
+                style = PidginTheme.meta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -198,44 +358,22 @@ private fun ReceivedRow(letter: Letter, now: kotlin.time.Instant, onOpen: () -> 
 @Composable
 private fun LetterSection(
     title: String,
-    letters: List<Letter>,
+    isEmpty: Boolean,
+    trailing: String? = null,
     emptyText: String,
-    headerExtra: String? = null,
-    row: @Composable (Letter) -> Unit
+    content: @Composable () -> Unit
 ) {
-    Spacer(Modifier.height(18.dp))
-    if (headerExtra != null) {
+    Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
-            Text(
-                headerExtra,
-                style = MaterialTheme.typography.bodyMedium,
-                color = PidginTheme.colors.ink2
-            )
+            if (trailing != null) Text(trailing, style = PidginTheme.meta)
         }
-    } else {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = PidginTheme.colors.ink)
-    }
-    Spacer(Modifier.height(8.dp))
-    if (letters.isEmpty()) {
-        Text(
-            emptyText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = PidginTheme.colors.ink2
-        )
-    } else {
-        letters.forEach { letter ->
-            Column {
-                row(letter)
-                Spacer(Modifier.height(12.dp))
-                Rule()
-                Spacer(Modifier.height(12.dp))
-            }
-        }
+        Spacer(Modifier.height(PidginTheme.spacing.m))
+        if (isEmpty) Text(emptyText, style = PidginTheme.meta) else content()
     }
 }
 

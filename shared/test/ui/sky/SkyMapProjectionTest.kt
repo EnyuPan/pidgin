@@ -126,6 +126,22 @@ class SkyMapProjectionTest {
     }
 
     @Test
+    fun `a wide window zoomed all the way out is covered by tiles edge to edge`() {
+        // A full-screen desktop window: much wider than North America at the minimum zoom.
+        val wide = Viewport(width = 1875f, height = 906f, tileSize = 256f)
+        listOf(
+            SkyMapProjection.home(wide),
+            SkyMapProjection.pan(SkyMapProjection.home(wide), dx = 5000f, dy = 0f, wide),
+            SkyMapProjection.pan(SkyMapProjection.home(wide), dx = -5000f, dy = 0f, wide)
+        ).forEach { camera ->
+            val tiles = SkyMapProjection.visibleTiles(camera, wide)
+
+            assertTrue(tiles.minOf { it.left } <= slack, "left edge ${tiles.minOf { it.left }}")
+            assertTrue(tiles.maxOf { it.left + it.size } >= wide.width - slack, "right edge")
+        }
+    }
+
+    @Test
     fun `waterloo sits in the expected street-map tile`() {
         // Standard slippy-map tile for Waterloo, Ontario at zoom 10.
         val camera = Camera(43.4643, -80.5204, 10.0)

@@ -1,6 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.domain.sky
 
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import kotlin.time.Instant
 
 /**
@@ -14,7 +15,8 @@ data class SkyLetter(
     val authorHandle: String,
     val body: String,
     val place: Place,
-    val postedAt: Instant
+    val postedAt: Instant,
+    val stationery: Stationery = Stationery.Default
 )
 
 interface SkyRepository {

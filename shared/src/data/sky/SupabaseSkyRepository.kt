@@ -2,7 +2,10 @@ package ca.uwaterloo.cs346.pidgin.data.sky
 
 import ca.uwaterloo.cs346.pidgin.data.SupabaseConfig
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyRepository
 import io.ktor.client.HttpClient
@@ -77,6 +80,8 @@ class SupabaseSkyRepository(private val client: HttpClient, private val session:
         put("place_country", place.country)
         put("place_latitude", place.latitude)
         put("place_longitude", place.longitude)
+        put("paper", stationery.paper.id)
+        put("font", stationery.font.id)
     }.toString()
 
     private fun JsonObject.toSkyLetter(): SkyLetter {
@@ -94,6 +99,10 @@ class SupabaseSkyRepository(private val client: HttpClient, private val session:
                 country = checkNotNull(string("place_country")),
                 latitude = checkNotNull(number("place_latitude")),
                 longitude = checkNotNull(number("place_longitude"))
+            ),
+            stationery = Stationery(
+                paper = LetterPaper.fromId(string("paper")),
+                font = LetterFont.fromId(string("font"))
             )
         )
     }

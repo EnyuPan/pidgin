@@ -249,7 +249,13 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                         Stationery(writePaper, writeFont)
                     )
                 },
-                onSendToSky = { place -> sky.postFromHere(writeBody, fallback = place) },
+                onSendToSky = { place ->
+                    sky.postFromHere(
+                        writeBody,
+                        fallback = place,
+                        stationery = Stationery(writePaper, writeFont)
+                    )
+                },
                 onDone = {
                     startWriting("", Stationery.Default)
                     sealRecipient = ""

@@ -2,6 +2,7 @@ package ca.uwaterloo.cs346.pidgin.domain.sky
 
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterClock
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -13,7 +14,11 @@ class SkyUseCases(
     private val tiles: MapTileRepository
 ) {
     /** Posts [body] publicly over [place], signed by the current profile. */
-    suspend fun post(body: String, place: Place): SkyLetter {
+    suspend fun post(
+        body: String,
+        place: Place,
+        stationery: Stationery = Stationery.Default
+    ): SkyLetter {
         require(body.isNotBlank()) { "A skywriting needs some words." }
         val trimmed = body.trim()
         require(trimmed.length <= MAX_BODY_LENGTH) {
@@ -28,7 +33,8 @@ class SkyUseCases(
                 authorHandle = author.handle,
                 body = trimmed,
                 place = place,
-                postedAt = clock.now()
+                postedAt = clock.now(),
+                stationery = stationery
             )
         )
     }
@@ -37,8 +43,12 @@ class SkyUseCases(
      * Posts [body] over roughly where the device is. When the device cannot or may not
      * say where it is, the skywriting goes up over [fallback] instead.
      */
-    suspend fun postFromHere(body: String, fallback: Place): SkyLetter =
-        post(body, whereAmI()?.let { ApproximatePlaces.near(it) } ?: fallback)
+    suspend fun postFromHere(
+        body: String,
+        fallback: Place,
+        stationery: Stationery = Stationery.Default
+    ): SkyLetter =
+        post(body, whereAmI()?.let { ApproximatePlaces.near(it) } ?: fallback, stationery)
 
     /** Roughly where the device is, for the map's "Near me". Null when unknown. */
     suspend fun whereAmI(): Coordinates? = try {

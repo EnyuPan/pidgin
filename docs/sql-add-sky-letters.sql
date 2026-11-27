@@ -14,7 +14,10 @@ create table public.sky_letters (
   place_name text not null,
   place_country text not null,
   place_latitude double precision not null,
-  place_longitude double precision not null
+  place_longitude double precision not null,
+
+  paper text not null default 'plain',
+  font text not null default 'garamond'
 );
 
 create index sky_letters_posted_at

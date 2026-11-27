@@ -1,6 +1,9 @@
 package ca.uwaterloo.cs346.pidgin.data.sky
 
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import io.ktor.client.HttpClient
@@ -65,6 +68,55 @@ class SupabaseSkyRepositoryTest {
             assertEquals("sky-1", saved.id)
             assertEquals("Author", saved.authorName)
             assertEquals(waterloo, saved.place)
+        }
+    }
+
+    @Test
+    fun `post writes the paper and font ids`() = runTest {
+        var sent = ""
+        val client = HttpClient(
+            MockEngine { request ->
+                sent = (request.body as TextContent).text
+                respond(skyLetterJson)
+            }
+        )
+        client.use {
+            SupabaseSkyRepository(client, session).post(
+                SkyLetter(
+                    id = "",
+                    authorId = "author-id",
+                    authorName = "Author",
+                    authorHandle = "author",
+                    body = "Missing the sea.",
+                    place = waterloo,
+                    postedAt = Instant.parse("2026-11-11T12:00:00Z"),
+                    stationery = Stationery(LetterPaper.Birthday, LetterFont.Handwritten)
+                )
+            )
+        }
+        assertTrue(sent.contains("\"paper\":\"birthday\""))
+        assertTrue(sent.contains("\"font\":\"handwritten\""))
+    }
+
+    @Test
+    fun `a row with paper and font maps to that stationery`() = runTest {
+        val json = skyLetterJson.replace(
+            "\"place_id\"",
+            "\"paper\": \"airmail\", \"font\": \"typewriter\", \"place_id\""
+        )
+        val client = HttpClient(MockEngine { respond(json) })
+        client.use {
+            val letter = SupabaseSkyRepository(client, session).recent(1).single()
+            assertEquals(Stationery(LetterPaper.Airmail, LetterFont.Typewriter), letter.stationery)
+        }
+    }
+
+    @Test
+    fun `a row without paper and font maps to the default stationery`() = runTest {
+        val client = HttpClient(MockEngine { respond(skyLetterJson) })
+        client.use {
+            val letter = SupabaseSkyRepository(client, session).recent(1).single()
+            assertEquals(Stationery.Default, letter.stationery)
         }
     }
 

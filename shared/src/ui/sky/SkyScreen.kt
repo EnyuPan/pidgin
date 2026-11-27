@@ -66,10 +66,12 @@ import ca.uwaterloo.cs346.pidgin.ui.components.DefaultPigeonColor
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.Rule
+import ca.uwaterloo.cs346.pidgin.ui.components.StationerySheet
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
 import ca.uwaterloo.cs346.pidgin.ui.components.drawPigeon
+import ca.uwaterloo.cs346.pidgin.ui.components.stationeryLook
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.Camera
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.TileKey
@@ -825,11 +827,18 @@ private fun SkyLetterCard(letters: List<SkyLetter>, onClose: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium,
                 color = PidginTheme.colors.ink2
             )
-            Text(
-                letter.body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = PidginTheme.colors.ink
-            )
+            // Each skywriting is shown on the stationery it was written on.
+            StationerySheet(
+                stationery = letter.stationery,
+                compact = true,
+                ruled = false,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    letter.body,
+                    style = stationeryLook(letter.stationery, compact = true).textStyle
+                )
+            }
         }
     }
 }

@@ -4,10 +4,24 @@ object ProfileInterests {
     const val MAX_INTERESTS = 3
 
     val categories: Map<String, List<String>> = mapOf(
-        "Arts" to listOf("Art", "Music", "Photography", "Writing"),
-        "Leisure" to listOf("Reading", "Cooking", "Games", "Board games", "Movies"),
-        "Outdoors" to listOf("Gardening", "Hiking", "Rock climbing", "Sports", "Travel"),
-        "Science" to listOf("Astronomy", "Biology", "Chemistry", "Technology")
+        "Arts" to listOf(
+            "Painting", "DIY", "Music", "Photography", "Fashion", "Writing"
+        ),
+        "Leisure" to listOf(
+            "Cooking", "Pets", "Family", "Board games", "Collecting"
+        ),
+        "Media" to listOf(
+            "Books", "Movies", "Video games", "TV", "Podcasts"
+        ),
+        "Outdoors" to listOf(
+            "Athletics", "Gardening", "Hiking", "Rock climbing", "Travel"
+        ),
+        "Subjects" to listOf(
+            "Science", "Technology", "History", "Geography", "Philosophy", "Math"
+        ),
+        "Personal" to listOf(
+            "Journaling", "Meditation", "Faith", "Passion seeking", "Pondering the big questions"
+        )
     )
 
     val all = categories.values.flatten().toSet()

@@ -41,13 +41,13 @@ class ProfileUseCasesTest {
 
     @Test
     fun `interests are validated on create and update`() = runTest {
-        val interests = listOf("Art", "Reading", "Hiking")
+        val interests = listOf("Painting", "Books", "Hiking")
         assertEquals(interests, profiles.createProfile("valid", "Name", "", interests).interests)
         assertEquals(
             emptyList(),
             profiles.updateProfile("valid", "Name", "", emptyList()).interests
         )
-        val invalid = listOf(listOf("Art", "Art"), listOf("Unknown"), interests + "Music")
+        val invalid = listOf(listOf("Painting", "Painting"), listOf("Unknown"), interests + "Music")
         for (selection in invalid) {
             assertFailsWith<IllegalArgumentException> {
                 profiles.createProfile("valid", "Name", "", selection)

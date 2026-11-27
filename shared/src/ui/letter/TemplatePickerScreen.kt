@@ -1,13 +1,12 @@
 package ca.uwaterloo.cs346.pidgin.ui.letter
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,19 +16,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterTemplates
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
+import ca.uwaterloo.cs346.pidgin.ui.components.StationerySheet
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.components.stationeryLook
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 
 /**
  * "Begin with a template" (docs/wire-vellum.png, screen 4): a grid of starting shapes for a
- * letter, or a blank page. Each card is a first line, not a form.
+ * letter, or a blank page. Each card is a first line, not a form, shown on the stationery
+ * the letter will start on.
  */
 @Composable
 fun TemplatePickerScreen(
@@ -75,27 +76,29 @@ fun TemplatePickerScreen(
     }
 }
 
+/** A template card is a small sheet of the template's stationery, its hint in the template's hand. */
 @Composable
 private fun TemplateCard(
     template: LetterTemplate,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = PidginTheme.colors
-    Column(
+    val look = stationeryLook(template.stationery, compact = true)
+    StationerySheet(
+        stationery = template.stationery,
+        compact = true,
         modifier = modifier
-            .border(1.dp, colors.rule)
+            .heightIn(min = 128.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(template.title, style = MaterialTheme.typography.titleMedium, color = colors.ink)
-        Text(
-            "“${template.hint}”",
-            style = MaterialTheme.typography.bodySmall,
-            fontStyle = FontStyle.Italic,
-            color = colors.ink2
-        )
-        Spacer(Modifier.height(2.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(template.title, style = MaterialTheme.typography.titleMedium, color = look.ink)
+            Text("“${template.hint}”", style = look.textStyle.copy(color = look.ink2))
+            Text(
+                "${template.stationery.paper.label} · ${template.stationery.font.label}",
+                style = MaterialTheme.typography.labelSmall,
+                color = look.ink2
+            )
+        }
     }
 }

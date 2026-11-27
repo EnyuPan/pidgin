@@ -2,7 +2,10 @@ package ca.uwaterloo.cs346.pidgin.data.letter
 
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -145,6 +148,72 @@ class SupabaseLetterRepositoryTest {
                 )
             )
             assertEquals("letter-1", result.id)
+        }
+    }
+
+    @Test
+    fun `send writes the paper and font ids`() = runTest {
+        var sentBody = ""
+        val client = HttpClient(
+            MockEngine { request ->
+                sentBody = assertIs<TextContent>(request.body).text
+                respond(row)
+            }
+        )
+
+        client.use {
+            SupabaseLetterRepository(client, session).send(
+                Letter(
+                    id = "",
+                    senderId = "sender-id",
+                    senderName = "Sender",
+                    senderHandle = "sender",
+                    recipientId = "recipient-id",
+                    recipientName = "Recipient",
+                    recipientHandle = "recipient",
+                    body = "A letter",
+                    writtenAt = Instant.parse("2026-10-22T12:00:00Z"),
+                    sentAt = Instant.parse("2026-10-22T12:00:00Z"),
+                    arrivesAt = Instant.parse("2026-10-22T13:00:00Z"),
+                    origin = Place("waterloo", "Waterloo", "Canada", 43.4643, -80.5204),
+                    destination = Place("toronto", "Toronto", "Canada", 43.6532, -79.3832),
+                    distanceKm = 94.2,
+                    stationery = Stationery(LetterPaper.Birthday, LetterFont.Handwritten)
+                )
+            )
+        }
+
+        assertTrue(sentBody.contains("\"paper\":\"birthday\""))
+        assertTrue(sentBody.contains("\"font\":\"handwritten\""))
+    }
+
+    @Test
+    fun `a row with paper and font maps to that stationery`() = runTest {
+        val styledRow = row.replace(
+            "\"distance_km\":94.2,",
+            "\"distance_km\":94.2,\n\"paper\":\"airmail\",\n\"font\":\"typewriter\","
+        )
+        val client = HttpClient(MockEngine { respond(styledRow) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertEquals(Stationery(LetterPaper.Airmail, LetterFont.Typewriter), letter.stationery)
+        }
+    }
+
+    @Test
+    fun `a row without paper and font maps to the default stationery`() = runTest {
+        val client = HttpClient(MockEngine { respond(row) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertEquals(Stationery.Default, letter.stationery)
         }
     }
 

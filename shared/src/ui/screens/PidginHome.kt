@@ -13,6 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.shareText
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterShareFormats
@@ -86,12 +89,19 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     var selectedLetterId by rememberSaveable { mutableStateOf<String?>(null) }
     // The letter being written, carried from the template picker to the paper to the seal.
     var writeBody by rememberSaveable { mutableStateOf("") }
+    var writePaper by rememberSaveable { mutableStateOf(LetterPaper.Plain) }
+    var writeFont by rememberSaveable { mutableStateOf(LetterFont.Garamond) }
+    fun startWriting(body: String, stationery: Stationery) {
+        writeBody = body
+        writePaper = stationery.paper
+        writeFont = stationery.font
+    }
     // Pre-addressed when replying to a letter from the reading screen.
     var sealRecipient by rememberSaveable { mutableStateOf("") }
     // A skywriting posted while sealing lands you on the Sky to see it up.
     LaunchedEffect(skyState.postedLetterId) {
         if (skyState.postedLetterId != null && screen == HomeScreen.Seal) {
-            writeBody = ""
+            startWriting("", Stationery.Default)
             sealRecipient = ""
             screen = HomeScreen.Sky
         }
@@ -195,27 +205,28 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
             HomeScreen.ChooseTemplate -> TemplatePickerScreen(
                 onBack = { screen = HomeScreen.Desk },
                 onChooseTemplate = { template ->
-                    writeBody = template.prefill()
+                    startWriting(template.prefill(), template.stationery)
                     screen = HomeScreen.Write
                 },
                 onStartBlank = {
-                    writeBody = ""
+                    startWriting("", Stationery.Default)
                     screen = HomeScreen.Write
                 }
             )
 
             HomeScreen.Write -> WriteLetterScreen(
                 initialBody = writeBody,
+                initialStationery = Stationery(writePaper, writeFont),
                 onClose = {
-                    writeBody = ""
+                    startWriting("", Stationery.Default)
                     sealRecipient = ""
                     letters.clearMessage()
                     screen = HomeScreen.Desk
                 },
                 onChooseTemplate = { screen = HomeScreen.ChooseTemplate },
                 onExport = { body -> shareText("A letter", body) },
-                onSeal = { body ->
-                    writeBody = body
+                onSeal = { body, stationery ->
+                    startWriting(body, stationery)
                     screen = HomeScreen.Seal
                 }
             )
@@ -230,11 +241,17 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onSearchRecipients = letters::searchRecipients,
                 onClearRecipientMatches = letters::clearRecipientMatches,
                 onSend = { recipient, origin, destination ->
-                    letters.send(recipient, writeBody, origin, destination)
+                    letters.send(
+                        recipient,
+                        writeBody,
+                        origin,
+                        destination,
+                        Stationery(writePaper, writeFont)
+                    )
                 },
                 onSendToSky = { place -> sky.postFromHere(writeBody, fallback = place) },
                 onDone = {
-                    writeBody = ""
+                    startWriting("", Stationery.Default)
                     sealRecipient = ""
                     letters.clearSentResult()
                     letters.clearMessage()
@@ -262,7 +279,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onMarkRead = letters::markRead,
                 onWriteBack = { letter ->
                     selectedLetterId = null
-                    writeBody = ""
+                    startWriting("", Stationery.Default)
                     sealRecipient = letter.senderHandle
                     screen = HomeScreen.Write
                 },

@@ -5,7 +5,8 @@ import kotlinx.datetime.LocalDateTime
 /**
  * A starting shape for a letter (docs/wire-vellum.png, screen 4). Each template is a first
  * line, not a form: choosing one pre-fills the paper with a date-and-time stamp, a greeting,
- * an opening line and a sign-off, and every line stays editable.
+ * an opening line and a sign-off, and every line stays editable. It also picks the
+ * [stationery] the letter starts on, which the writer can change too.
  */
 data class LetterTemplate(
     val id: String,
@@ -14,7 +15,8 @@ data class LetterTemplate(
     val hint: String,
     val greeting: String,
     val opening: String,
-    val closing: String
+    val closing: String,
+    val stationery: Stationery = Stationery.Default
 ) {
     /**
      * The text that lands on the paper when this template is chosen: the greeting, the
@@ -53,7 +55,8 @@ val letterTemplates = listOf(
         hint = "Another year of you, which I count as luck.",
         greeting = "Dear ,",
         opening = "Another year of you, which I count as luck.",
-        closing = "Happy birthday, with love,"
+        closing = "Happy birthday, with love,",
+        stationery = Stationery(LetterPaper.Birthday, LetterFont.Handwritten)
     ),
     LetterTemplate(
         id = "apology",
@@ -61,7 +64,8 @@ val letterTemplates = listOf(
         hint = "I've been turning it over, and you were right.",
         greeting = "Dear ,",
         opening = "I've been turning it over, and you were right.",
-        closing = "With all my regret, and more of my heart,"
+        closing = "With all my regret, and more of my heart,",
+        stationery = Stationery(LetterPaper.Parchment, LetterFont.Garamond)
     ),
     LetterTemplate(
         id = "thank-you",
@@ -69,7 +73,8 @@ val letterTemplates = listOf(
         hint = "You didn't have to, and you did.",
         greeting = "Dear ,",
         opening = "You didn't have to, and you did.",
-        closing = "Gratefully yours,"
+        closing = "Gratefully yours,",
+        stationery = Stationery(LetterPaper.Notebook, LetterFont.Handwritten)
     ),
     LetterTemplate(
         id = "love-letter",
@@ -77,7 +82,8 @@ val letterTemplates = listOf(
         hint = "I'll say it slowly this time.",
         greeting = "My dear ,",
         opening = "I'll say it slowly this time.",
-        closing = "Yours, entirely,"
+        closing = "Yours, entirely,",
+        stationery = Stationery(LetterPaper.Blush, LetterFont.Script)
     ),
     LetterTemplate(
         id = "invitation",
@@ -85,7 +91,8 @@ val letterTemplates = listOf(
         hint = "Come. Bring nothing but yourself.",
         greeting = "Dear ,",
         opening = "Come. Bring nothing but yourself.",
-        closing = "Hoping to see you soon,"
+        closing = "Hoping to see you soon,",
+        stationery = Stationery(LetterPaper.Airmail, LetterFont.Garamond)
     ),
     LetterTemplate(
         id = "future-self",
@@ -93,6 +100,7 @@ val letterTemplates = listOf(
         hint = "By the time this lands, I hope...",
         greeting = "Dear future me,",
         opening = "By the time this lands, I hope...",
-        closing = "From who you were,"
+        closing = "From who you were,",
+        stationery = Stationery(LetterPaper.Notebook, LetterFont.Typewriter)
     )
 )

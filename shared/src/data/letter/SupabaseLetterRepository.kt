@@ -3,8 +3,11 @@ package ca.uwaterloo.cs346.pidgin.data.letter
 import ca.uwaterloo.cs346.pidgin.data.SupabaseConfig
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterRepository
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -98,6 +101,8 @@ class SupabaseLetterRepository(
         put("sender_id", senderId)
         put("recipient_id", recipientId)
         put("body", body)
+        put("paper", stationery.paper.id)
+        put("font", stationery.font.id)
         put("written_at", writtenAt.toString())
         put("sent_at", sentAt.toString())
         put("arrives_at", arrivesAt.toString())
@@ -144,7 +149,11 @@ class SupabaseLetterRepository(
                 latitude = checkNotNull(number("destination_latitude")),
                 longitude = checkNotNull(number("destination_longitude"))
             ),
-            distanceKm = checkNotNull(number("distance_km"))
+            distanceKm = checkNotNull(number("distance_km")),
+            stationery = Stationery(
+                paper = LetterPaper.fromId(string("paper")),
+                font = LetterFont.fromId(string("font"))
+            )
         )
     }
 

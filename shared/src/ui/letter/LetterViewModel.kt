@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterUseCases
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -72,12 +73,18 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
         }
     }
 
-    fun send(recipientHandle: String, body: String, origin: Place, destination: Place) {
+    fun send(
+        recipientHandle: String,
+        body: String,
+        origin: Place,
+        destination: Place,
+        stationery: Stationery = Stationery.Default
+    ) {
         if (mutableState.value.sending) return
         viewModelScope.launch {
             mutableState.update { it.copy(sending = true, message = null, sentLetterId = null) }
             try {
-                val sent = letters.send(recipientHandle, body, origin, destination)
+                val sent = letters.send(recipientHandle, body, origin, destination, stationery)
                 mutableState.update { it.copy(sentLetterId = sent.id) }
                 refresh()
             } catch (e: CancellationException) {

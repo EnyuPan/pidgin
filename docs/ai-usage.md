@@ -28,6 +28,9 @@ which counts how much of our code is ai generated
 
 - Used Claude Code to redesign the UI (design system, Desk, Dovecote).
 
+- Used Claude Code to add stationery to letter templates (paper backgrounds and font
+  choices) and save it with each letter.
+
 ## David
 
 - Used Claude Code to turn the Sky into a real street map: Web Mercator map math with

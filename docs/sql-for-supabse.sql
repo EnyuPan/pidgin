@@ -18,6 +18,8 @@ create table public.letters (
   recipient_id uuid not null references public.profiles(id),
 
   body text not null,
+  paper text not null default 'plain',
+  font text not null default 'garamond',
   written_at timestamptz not null,
   sent_at timestamptz not null default now(),
   arrives_at timestamptz not null,

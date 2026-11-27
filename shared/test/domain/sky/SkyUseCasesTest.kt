@@ -3,6 +3,9 @@ package ca.uwaterloo.cs346.pidgin.domain.sky
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthUser
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterClock
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
+import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileRepository
@@ -113,6 +116,26 @@ class SkyUseCasesTest {
         assertEquals("Missing the sea.", letter.body)
         assertEquals(letterPlaces.first(), letter.place)
         assertEquals(now, letter.postedAt)
+    }
+
+    @Test
+    fun `post puts the chosen stationery on the skywriting`() = runTest {
+        val stationery = Stationery(LetterPaper.Birthday, LetterFont.Handwritten)
+
+        useCases.post("Happy birthday.", letterPlaces.first(), stationery)
+        useCases.post("Plain one.", letterPlaces.first())
+
+        assertEquals(listOf(stationery, Stationery.Default), posted.map { it.stationery })
+    }
+
+    @Test
+    fun `posting from here passes the stationery through`() = runTest {
+        val stationery = Stationery(LetterPaper.Airmail, LetterFont.Typewriter)
+
+        val letter = useCases.postFromHere("Hello.", letterPlaces.first(), stationery)
+
+        assertEquals(stationery, letter.stationery)
+        assertEquals(stationery, posted.single().stationery)
     }
 
     @Test

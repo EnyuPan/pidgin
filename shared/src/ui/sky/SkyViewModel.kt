@@ -3,6 +3,7 @@ package ca.uwaterloo.cs346.pidgin.ui.sky
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
@@ -59,11 +60,12 @@ class SkyViewModel(private val sky: SkyUseCases) : ViewModel() {
     }
 
     /** Posts over exactly [place]. */
-    fun post(body: String, place: Place) = launchPost { sky.post(body, place) }
+    fun post(body: String, place: Place, stationery: Stationery = Stationery.Default) =
+        launchPost { sky.post(body, place, stationery) }
 
     /** Posts over roughly where the device is, or over [fallback] when that is unknown. */
-    fun postFromHere(body: String, fallback: Place) =
-        launchPost { sky.postFromHere(body, fallback) }
+    fun postFromHere(body: String, fallback: Place, stationery: Stationery = Stationery.Default) =
+        launchPost { sky.postFromHere(body, fallback, stationery) }
 
     /** Finds roughly where the device is, for the map's "Near me". */
     fun locate() {

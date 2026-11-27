@@ -25,7 +25,8 @@ data class Letter(
     val origin: Place,
     val destination: Place,
     val distanceKm: Double,
-    val readAt: Instant? = null
+    val readAt: Instant? = null,
+    val stationery: Stationery = Stationery.Default
 ) {
     val isUnread: Boolean
         get() = readAt == null

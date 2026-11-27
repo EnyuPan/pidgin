@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
+import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
 import ca.uwaterloo.cs346.pidgin.ui.components.FlightProgressBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
@@ -55,10 +56,11 @@ import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButtonStyle
 import ca.uwaterloo.cs346.pidgin.ui.components.Postmark
+import ca.uwaterloo.cs346.pidgin.ui.components.StationerySheet
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
-import ca.uwaterloo.cs346.pidgin.ui.components.ruledPaper
+import ca.uwaterloo.cs346.pidgin.ui.components.stationeryLook
 import ca.uwaterloo.cs346.pidgin.ui.format.DeskFormats
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
@@ -414,19 +416,15 @@ fun LetterDetailScreen(
                 )
             )
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .ruledPaper()
-                .verticalScroll(rememberScrollState())
-        ) {
-            Text(
-                letter.body,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.ink,
-                modifier = Modifier.fillMaxWidth()
-            )
+        // The letter is read on the stationery it was written on.
+        StationerySheet(letter.stationery, modifier = Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Text(
+                    letter.body,
+                    style = stationeryLook(letter.stationery).textStyle,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
         exportNote?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.ink2)
@@ -483,10 +481,16 @@ fun WriteLetterScreen(
     onClose: () -> Unit,
     onChooseTemplate: () -> Unit,
     onExport: (String) -> ShareResult,
-    onSeal: (String) -> Unit,
-    initialBody: String = ""
+    onSeal: (String, Stationery) -> Unit,
+    initialBody: String = "",
+    initialStationery: Stationery = Stationery.Default
 ) {
     var body by rememberSaveable { mutableStateOf(initialBody) }
+    // Kept as two enums so they survive rotation (rememberSaveable can store enums).
+    var paper by rememberSaveable { mutableStateOf(initialStationery.paper) }
+    var font by rememberSaveable { mutableStateOf(initialStationery.font) }
+    val stationery = Stationery(paper, font)
+    var choosingStationery by rememberSaveable { mutableStateOf(false) }
     var exportNote by remember { mutableStateOf<String?>(null) }
     val colors = PidginTheme.colors
     val stamp = remember {
@@ -501,6 +505,10 @@ fun WriteLetterScreen(
             TextAction("Close", onClick = onClose)
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 TextAction("Template", onClick = onChooseTemplate)
+                TextAction(
+                    if (choosingStationery) "Done" else "Stationery",
+                    onClick = { choosingStationery = !choosingStationery }
+                )
                 TextAction(
                     "Export",
                     onClick = {
@@ -526,17 +534,23 @@ fun WriteLetterScreen(
                 textAlign = TextAlign.Center
             )
         }
-        BasicTextField(
-            value = body,
-            onValueChange = { body = it },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
-            cursorBrush = SolidColor(colors.ink),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .ruledPaper(MaterialTheme.typography.bodyLarge.lineHeight)
-        ) { innerTextField ->
-            Box(Modifier.fillMaxSize()) { innerTextField() }
+        if (choosingStationery) {
+            StationeryChooser(stationery) { chosen ->
+                paper = chosen.paper
+                font = chosen.font
+            }
+        }
+        val look = stationeryLook(stationery)
+        StationerySheet(stationery, modifier = Modifier.fillMaxWidth().weight(1f)) {
+            BasicTextField(
+                value = body,
+                onValueChange = { body = it },
+                textStyle = look.textStyle,
+                cursorBrush = SolidColor(look.ink),
+                modifier = Modifier.fillMaxSize()
+            ) { innerTextField ->
+                Box(Modifier.fillMaxSize()) { innerTextField() }
+            }
         }
         exportNote?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.ink2)
@@ -553,7 +567,7 @@ fun WriteLetterScreen(
             )
             PidginButton(
                 "Seal this letter",
-                onClick = { onSeal(body) },
+                onClick = { onSeal(body, stationery) },
                 enabled = body.isNotBlank()
             )
         }

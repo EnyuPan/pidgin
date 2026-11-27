@@ -36,7 +36,8 @@ class LetterUseCases(
         recipientHandle: String,
         body: String,
         origin: Place,
-        destination: Place
+        destination: Place,
+        stationery: Stationery = Stationery.Default
     ): Letter {
         require(body.isNotBlank()) { "A letter needs some words." }
         val sender = checkNotNull(profiles.myProfile()) { "Set up your dovecote first." }
@@ -67,7 +68,8 @@ class LetterUseCases(
                 arrivesAt = now + flightTime,
                 origin = origin,
                 destination = destination,
-                distanceKm = distance
+                distanceKm = distance,
+                stationery = stationery
             )
         )
     }

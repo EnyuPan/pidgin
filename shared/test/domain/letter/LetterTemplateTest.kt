@@ -59,4 +59,16 @@ class LetterTemplateTest {
             assertTrue(template.closing.isNotBlank())
         }
     }
+
+    @Test
+    fun `the birthday template comes on the birthday card paper`() {
+        val template = letterTemplates.first { it.id == "birthday" }
+
+        assertEquals(LetterPaper.Birthday, template.stationery.paper)
+    }
+
+    @Test
+    fun `templates do not all share the same stationery`() {
+        assertTrue(letterTemplates.map { it.stationery }.toSet().size > 1)
+    }
 }

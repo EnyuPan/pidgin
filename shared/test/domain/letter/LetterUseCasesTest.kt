@@ -76,6 +76,22 @@ class LetterUseCasesTest {
     }
 
     @Test
+    fun `send passes the stationery to the repository`() = runTest {
+        val stationery = Stationery(LetterPaper.Birthday, LetterFont.Handwritten)
+
+        useCases.send("recipient", "Happy birthday", letterPlaces[0], letterPlaces[1], stationery)
+
+        assertEquals(stationery, savedLetters.single().stationery)
+    }
+
+    @Test
+    fun `send defaults to plain stationery`() = runTest {
+        useCases.send("recipient", "Hello", letterPlaces[0], letterPlaces[1])
+
+        assertEquals(Stationery.Default, savedLetters.single().stationery)
+    }
+
+    @Test
     fun `send rejects blank body`() = runTest {
         assertFailsWith<IllegalArgumentException> {
             useCases.send("recipient", "   ", letterPlaces[0], letterPlaces[1])

@@ -211,7 +211,9 @@ class SupabaseFriendRepository(
         id = checkNotNull(string("id")),
         handle = checkNotNull(string("handle")),
         displayName = checkNotNull(string("display_name")),
-        bio = string("bio").orEmpty()
+        bio = string("bio").orEmpty(),
+        interests = this["interests"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }
+            ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
     )
 
     private fun JsonObject.string(key: String) = this[key]?.jsonPrimitive?.contentOrNull
@@ -219,8 +221,9 @@ class SupabaseFriendRepository(
     private companion object {
         const val UNIQUE_VIOLATION = "23505"
         const val PROFILE_SELECT =
-            "requester:profiles!friendships_requester_id_fkey(id,handle,display_name,bio)," +
-                "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio)"
+            "requester:profiles!friendships_requester_id_fkey" +
+                "(id,handle,display_name,bio,interests)," +
+                "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio,interests)"
         const val REQUEST_SELECT =
             "id,requester:profiles!friendships_requester_id_fkey(id,handle,display_name,bio)," +
                 "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio)"

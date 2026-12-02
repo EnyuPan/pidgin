@@ -89,6 +89,8 @@ which counts how much of our code is ai generated
 - Used Junie to add rate limiting for in-flight pigeons and create the pigeon vector graphic for the Sky and desk 
   screens, including calculations for rotating it along the flight trajectory.
 
+- Used Junie to add predefined profile interests, including selection and validation.
+
 ## Priyanshi
 
 - Used Claude Code to set up the Kotlin Toolchain locally on Windows and to create the

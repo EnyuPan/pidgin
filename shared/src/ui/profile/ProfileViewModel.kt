@@ -33,14 +33,14 @@ class ProfileViewModel(private val profiles: ProfileUseCases) : ViewModel() {
         null
     }
 
-    fun create(handle: String, displayName: String, bio: String) = run {
-        val profile = profiles.createProfile(handle, displayName, bio)
+    fun create(handle: String, displayName: String, bio: String, interests: List<String>) = run {
+        val profile = profiles.createProfile(handle, displayName, bio, interests)
         mutableState.update { it.copy(profile = profile) }
         "Profile created."
     }
 
-    fun update(handle: String, displayName: String, bio: String) = run {
-        val profile = profiles.updateProfile(handle, displayName, bio)
+    fun update(handle: String, displayName: String, bio: String, interests: List<String>) = run {
+        val profile = profiles.updateProfile(handle, displayName, bio, interests)
         mutableState.update { it.copy(profile = profile, editing = false) }
         "Profile saved."
     }

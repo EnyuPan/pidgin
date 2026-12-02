@@ -9,6 +9,7 @@ create table public.profiles (
     check (length(trim(display_name)) > 0),
   bio text not null default ''
     check (length(bio) <= 160),
+  interests text[] not null default '{}' check (cardinality(interests) <= 3),
   created_at timestamptz not null default now()
 );
 
@@ -58,7 +59,7 @@ alter table public.letters enable row level security;
 
 -- Allow authenticated users to perform these operations
 grant select, insert on public.profiles to authenticated;
-grant update (handle, display_name, bio)
+grant update (handle, display_name, bio, interests)
   on public.profiles to authenticated;
 
 grant select, insert on public.letters to authenticated;

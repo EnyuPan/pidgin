@@ -22,13 +22,26 @@ class ProfileUseCases(private val repository: ProfileRepository, private val aut
         return repository.searchByHandle(cleanPrefix, MAX_SEARCH_RESULTS)
     }
 
-    suspend fun createProfile(handle: String, displayName: String, bio: String): Profile =
-        repository.createProfile(validated(handle, displayName, bio))
+    suspend fun createProfile(
+        handle: String,
+        displayName: String,
+        bio: String,
+        interests: List<String> = emptyList()
+    ): Profile = repository.createProfile(validated(handle, displayName, bio, interests))
 
-    suspend fun updateProfile(handle: String, displayName: String, bio: String): Profile =
-        repository.updateProfile(validated(handle, displayName, bio))
+    suspend fun updateProfile(
+        handle: String,
+        displayName: String,
+        bio: String,
+        interests: List<String> = emptyList()
+    ): Profile = repository.updateProfile(validated(handle, displayName, bio, interests))
 
-    private fun validated(handle: String, displayName: String, bio: String): Profile {
+    private fun validated(
+        handle: String,
+        displayName: String,
+        bio: String,
+        interests: List<String>
+    ): Profile {
         // Mirrors the checks on public.profiles so users get a clear message early.
         val cleanHandle = handle.trim().removePrefix("@").lowercase()
         val cleanName = displayName.trim()
@@ -40,7 +53,12 @@ class ProfileUseCases(private val repository: ProfileRepository, private val aut
         require(cleanBio.length <= MAX_BIO_LENGTH) {
             "Bios must be $MAX_BIO_LENGTH characters or fewer."
         }
-        return Profile(currentUserId(), cleanHandle, cleanName, cleanBio)
+        require(interests.size <= ProfileInterests.MAX_INTERESTS) { "Choose at most 3 interests." }
+        require(interests.distinct().size == interests.size) {
+            "Interests must not contain duplicates."
+        }
+        require(interests.all { it in ProfileInterests.all }) { "Choose only available interests." }
+        return Profile(currentUserId(), cleanHandle, cleanName, cleanBio, interests.toList())
     }
 
     private fun currentUserId() = checkNotNull(auth.user.value?.id) { "Sign in first." }

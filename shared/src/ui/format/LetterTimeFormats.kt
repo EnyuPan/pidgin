@@ -17,9 +17,11 @@ object LetterTimeFormats {
         val left = arrivesAt - now
         return when {
             left <= 1.hours -> "Lands within the hour"
+            left < 2.hours -> "Lands in about an hour"
             left < 1.days -> "Lands in ${left.inWholeHours} hours"
             left < 2.days -> "Lands tomorrow"
-            else -> "Lands in ${left.inWholeDays} days"
+            // Rounded to the nearest day, so a letter held for a week reads "7 days", not "6".
+            else -> "Lands in ${(left + 12.hours).inWholeDays} days"
         }
     }
 

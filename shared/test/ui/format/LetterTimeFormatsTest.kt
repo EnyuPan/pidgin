@@ -17,6 +17,8 @@ class LetterTimeFormatsTest {
         assertEquals("Lands in 4 hours", LetterTimeFormats.lands(now, now + 4.hours))
         assertEquals("Lands tomorrow", LetterTimeFormats.lands(now, now + 30.hours))
         assertEquals("Lands in 3 days", LetterTimeFormats.lands(now, now + 3.days))
+        assertEquals("Lands in about an hour", LetterTimeFormats.lands(now, now + 90.minutes))
+        assertEquals("Lands in 7 days", LetterTimeFormats.lands(now, now + 7.days - 1.minutes))
     }
 
     @Test

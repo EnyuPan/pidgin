@@ -396,7 +396,7 @@ private fun HomeCityField(
     Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.s)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Home city (optional)",
+                "Home city",
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.ink2,
                 modifier = Modifier.weight(1f)

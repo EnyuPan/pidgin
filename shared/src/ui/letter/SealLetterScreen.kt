@@ -94,8 +94,9 @@ fun SealLetterScreen(
     // pigeon flies to. The sender can still change it afterwards. Switching to someone with
     // no home city clears a city that was filled in for the previous recipient.
     val typedHandle = recipientHandle.trim().removePrefix("@").lowercase()
-    val recipientHome = (state.recipientMatches + friends.friends)
-        .firstOrNull { it.handle == typedHandle }?.homeCity
+    val recipient = (state.recipientMatches + friends.friends)
+        .firstOrNull { it.handle == typedHandle }
+    val recipientHome = recipient?.homeCity
     LaunchedEffect(recipientHome) {
         if (recipientHome != null) {
             destinationId = recipientHome.id
@@ -159,8 +160,18 @@ fun SealLetterScreen(
                 }
             )
             LabelledLine("From", senderName)
-            PlaceLine("Flies from", origin, onSelect = { originId = it.id })
-            PlaceLine("Flies to", destination, onSelect = { destinationId = it.id })
+            PlaceLine(
+                "Flies from",
+                origin,
+                hint = RouteHints.origin(senderHome),
+                onSelect = { originId = it.id }
+            )
+            PlaceLine(
+                "Flies to",
+                destination,
+                hint = RouteHints.destination(recipient, destination),
+                onSelect = { destinationId = it.id }
+            )
             Spacer(Modifier.height(4.dp))
             Text(
                 "When should it land?",
@@ -348,7 +359,12 @@ private fun LabelledLine(label: String, value: String) {
 }
 
 @Composable
-private fun PlaceLine(label: String, selected: Place?, onSelect: (Place) -> Unit) {
+private fun PlaceLine(
+    label: String,
+    selected: Place?,
+    onSelect: (Place) -> Unit,
+    hint: String? = null
+) {
     val colors = PidginTheme.colors
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -390,6 +406,7 @@ private fun PlaceLine(label: String, selected: Place?, onSelect: (Place) -> Unit
                 }
             }
         }
+        hint?.let { Text(it, style = PidginTheme.meta, color = colors.ink2) }
         Rule()
     }
 }

@@ -7,11 +7,16 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class SupabaseProfileRepositoryTest {
     private val session = object : SupabaseSession {
@@ -19,6 +24,35 @@ class SupabaseProfileRepositoryTest {
     }
     private val profileJson =
         """[{"id":"user-123","handle":"pidgin","display_name":"Pidgin","bio":"Hello"}]"""
+
+    @Test
+    fun `create and update send and read interests`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(
+                    "id,handle,display_name,bio,interests",
+                    request.url.parameters["select"]
+                )
+                val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
+                assertEquals(
+                    listOf("Art", "Music"),
+                    body.getValue("interests").jsonArray.map {
+                        it.jsonPrimitive.content
+                    }
+                )
+                respond(
+                    """[{"id":"user-123","handle":"pidgin","display_name":"Pidgin",""" +
+                        """"bio":"Hello","interests":["Art","Music"]}]"""
+                )
+            }
+        )
+        client.use {
+            val repository = SupabaseProfileRepository(client, session)
+            val profile = Profile("user-123", "pidgin", "Pidgin", "Hello", listOf("Art", "Music"))
+            assertEquals(profile, repository.createProfile(profile))
+            assertEquals(profile, repository.updateProfile(profile))
+        }
+    }
 
     @Test
     fun `get profile sends signed in request`() = runTest {

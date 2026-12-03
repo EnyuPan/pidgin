@@ -84,13 +84,15 @@ internal fun friendsSummary(friendCount: Int, requestCount: Int): String {
     }
 }
 
-/** A person in a list: a small avatar, their name, and an italic @handle or note. */
+/** A person in a list: a small avatar, their name and handle, and an optional note. */
 @Composable
 private fun PersonRow(
     name: String,
-    meta: String?,
+    handle: String?,
     modifier: Modifier = Modifier,
     title: String = name,
+    note: String? = null,
+    details: @Composable () -> Unit = {},
     trailing: @Composable RowScope.() -> Unit
 ) {
     Row(
@@ -100,12 +102,17 @@ private fun PersonRow(
     ) {
         ProfileAvatar(name, size = 36.dp)
         Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = PidginTheme.colors.ink
-            )
-            if (meta != null) Text(meta, style = PidginTheme.meta)
+            Row(horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m)) {
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PidginTheme.colors.ink
+                )
+                if (handle != null) Text("@$handle", style = PidginTheme.meta)
+            }
+            if (note != null) Text(note, style = PidginTheme.meta)
+            details()
         }
         trailing()
     }
@@ -135,11 +142,29 @@ private fun FriendList(state: FriendUiState, onRefresh: () -> Unit, onRemove: (P
                 val confirming = confirmingId == friend.id
                 PersonRow(
                     name = friend.displayName,
-                    meta = if (confirming) null else "@${friend.handle}",
+                    handle = if (confirming) null else friend.handle,
                     title = if (confirming) {
                         "Remove ${friend.displayName.substringBefore(' ')}?"
                     } else {
                         friend.displayName
+                    },
+                    details = {
+                        if (!confirming) {
+                            if (friend.bio.isNotBlank()) {
+                                Text(
+                                    friend.bio,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.ink
+                                )
+                            }
+                            if (friend.interests.isNotEmpty()) {
+                                Text(
+                                    friend.interests.joinToString(" · "),
+                                    style = PidginTheme.meta,
+                                    color = colors.ink2
+                                )
+                            }
+                        }
                     }
                 ) {
                     when {
@@ -192,7 +217,7 @@ private fun PendingFriendRequests(
         state.pendingRequests.forEach { request ->
             val other = request.otherProfile
             if (request.sentByMe) {
-                PersonRow(other.displayName, meta = "Waiting on a reply") {
+                PersonRow(other.displayName, handle = other.handle, note = "Waiting on a reply") {
                     TextAction(
                         if (state.respondingRequestId == request.id) {
                             "Withdrawing..."
@@ -204,7 +229,11 @@ private fun PendingFriendRequests(
                     )
                 }
             } else {
-                PersonRow(other.displayName, meta = "Wants to write to you") {
+                PersonRow(
+                    other.displayName,
+                    handle = other.handle,
+                    note = "Wants to write to you"
+                ) {
                     TextAction(
                         "Accept",
                         onClick = { onRespond(request, FriendRequestResponse.Accept) },

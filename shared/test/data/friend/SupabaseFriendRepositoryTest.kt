@@ -21,6 +21,38 @@ class SupabaseFriendRepositoryTest {
     }
 
     @Test
+    fun `friends include bios and interests for either friendship direction`() = runTest {
+        val client = HttpClient(
+            MockEngine { request ->
+                assertEquals(
+                    "requester:profiles!friendships_requester_id_fkey" +
+                        "(id,handle,display_name,bio,interests)," +
+                        "recipient:profiles!friendships_recipient_id_fkey" +
+                        "(id,handle,display_name,bio,interests)",
+                    request.url.parameters["select"]
+                )
+                respond(
+                    """[{"requester":{"id":"me","handle":"me","display_name":"Me"},""" +
+                        """"recipient":{"id":"a","handle":"alice","display_name":"Alice",""" +
+                        """"bio":"Hello","interests":["Books","Music"]}},""" +
+                        """{"requester":{"id":"b","handle":"bob","display_name":"Bob",""" +
+                        """"bio":"","interests":null},""" +
+                        """"recipient":{"id":"me","handle":"me","display_name":"Me"}}]"""
+                )
+            }
+        )
+        client.use {
+            assertEquals(
+                listOf(
+                    Profile("a", "alice", "Alice", "Hello", listOf("Books", "Music")),
+                    Profile("b", "bob", "Bob")
+                ),
+                SupabaseFriendRepository(client, session).getFriends("me")
+            )
+        }
+    }
+
+    @Test
     fun `pending requests include sent and received requests`() = runTest {
         val response = """
             [

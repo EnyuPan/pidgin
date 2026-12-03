@@ -46,7 +46,7 @@ class LetterUseCases(
             "No Pidgin user has that username."
         }
 
-        val inFlightCount = sent().count { it.arrivesAt > clock.now() }
+        val inFlightCount = sent().count { it.pigeonFlying(clock.now()) }
         check(inFlightCount < maxInFlight) {
             PIGEONS_IN_FLIGHT_LIMIT_MESSAGE
         }

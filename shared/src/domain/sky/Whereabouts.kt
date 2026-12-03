@@ -10,6 +10,9 @@ data class Coordinates(val latitude: Double, val longitude: Double)
 /** Where the device roughly is, or null when it cannot or may not say. */
 fun interface LocationSource {
     suspend fun approximate(): Coordinates?
+
+    /** False where the platform has no location service at all, so the UI can skip asking. */
+    val canLocate: Boolean get() = true
 }
 
 /**

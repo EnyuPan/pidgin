@@ -55,6 +55,7 @@ import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 @Composable
 fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val locateHomeCity = viewModel::locateHomeCity.takeIf { viewModel.canLocateHomeCity }
     val colors = PidginTheme.colors
 
     PaperScreen {
@@ -83,7 +84,7 @@ fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
                     "Create profile",
                     viewModel::create,
                     locatedHomeCity = state.locatedHomeCity,
-                    onLocateHomeCity = viewModel::locateHomeCity
+                    onLocateHomeCity = locateHomeCity
                 )
             }
             StatusMessage(state.message)
@@ -106,6 +107,7 @@ fun DovecoteScreen(
     onTabSelected: (Tab) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val locateHomeCity = viewModel::locateHomeCity.takeIf { viewModel.canLocateHomeCity }
     val colors = PidginTheme.colors
     val profile = state.profile ?: return
 
@@ -123,7 +125,7 @@ fun DovecoteScreen(
                     "Save",
                     viewModel::update,
                     locatedHomeCity = state.locatedHomeCity,
-                    onLocateHomeCity = viewModel::locateHomeCity
+                    onLocateHomeCity = locateHomeCity
                 ) {
                     TextAction("Cancel", onClick = viewModel::cancelEditing)
                 }
@@ -286,7 +288,8 @@ private fun ProfileForm(
     buttonText: String,
     onSubmit: (String, String, String, List<String>, String?) -> Unit,
     locatedHomeCity: Place? = null,
-    onLocateHomeCity: () -> Unit = {},
+    // Null where the device can't say where it is, which hides "Use my location".
+    onLocateHomeCity: (() -> Unit)? = null,
     secondary: @Composable () -> Unit = {}
 ) {
     var handle by remember { mutableStateOf(profile?.handle.orEmpty()) }
@@ -386,7 +389,7 @@ private fun HomeCityField(
     selected: Place?,
     enabled: Boolean,
     onSelect: (Place?) -> Unit,
-    onLocate: () -> Unit
+    onLocate: (() -> Unit)?
 ) {
     val colors = PidginTheme.colors
     var expanded by remember { mutableStateOf(false) }
@@ -398,7 +401,9 @@ private fun HomeCityField(
                 color = colors.ink2,
                 modifier = Modifier.weight(1f)
             )
-            TextAction("Use my location", onClick = onLocate, enabled = enabled)
+            if (onLocate != null) {
+                TextAction("Use my location", onClick = onLocate, enabled = enabled)
+            }
         }
         Box {
             Row(

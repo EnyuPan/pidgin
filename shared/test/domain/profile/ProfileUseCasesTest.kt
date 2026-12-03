@@ -8,7 +8,9 @@ import ca.uwaterloo.cs346.pidgin.domain.sky.LocationSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
@@ -101,11 +103,13 @@ class ProfileUseCasesTest {
             locations = LocationSource { Coordinates(43.4516, -80.4925) }
         )
         assertEquals(placeById("waterloo"), located.nearestHomeCity())
+        assertTrue(located.canLocateHomeCity)
     }
 
     @Test
     fun `nearest home city is null when the device can't say`() = runTest {
         assertNull(profiles.nearestHomeCity())
+        assertFalse(profiles.canLocateHomeCity)
     }
 
     @Test

@@ -26,6 +26,9 @@ class ProfileViewModel(private val profiles: ProfileUseCases) : ViewModel() {
     private val mutableState = MutableStateFlow(ProfileUiState())
     val state = mutableState.asStateFlow()
 
+    /** Whether to offer "Use my location": the desktop app has no location service. */
+    val canLocateHomeCity: Boolean get() = profiles.canLocateHomeCity
+
     init {
         load()
     }

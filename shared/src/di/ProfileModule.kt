@@ -10,6 +10,6 @@ import org.koin.dsl.module
 // Uses the HttpClient and SupabaseSession provided by authModule.
 val profileModule = module {
     single<ProfileRepository> { SupabaseProfileRepository(get(), get()) }
-    factory { ProfileUseCases(get(), get()) }
+    factory { ProfileUseCases(get(), get(), get()) }
     viewModel { ProfileViewModel(get()) }
 }

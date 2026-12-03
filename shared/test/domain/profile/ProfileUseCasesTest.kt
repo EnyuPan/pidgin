@@ -3,6 +3,8 @@ package ca.uwaterloo.cs346.pidgin.domain.profile
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthUser
 import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
+import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
+import ca.uwaterloo.cs346.pidgin.domain.sky.LocationSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -77,6 +79,33 @@ class ProfileUseCasesTest {
     fun `blank home city id means no city`() = runTest {
         assertNull(profiles.createProfile("pidgin_fan", "Name", "", homeCityId = "  ").homeCity)
         assertNull(profiles.updateProfile("pidgin_fan", "Name", "", homeCityId = null).homeCity)
+    }
+
+    @Test
+    fun `nearest home city is the listed city closest to the device`() = runTest {
+        val located = ProfileUseCases(
+            repository = object : ProfileRepository {
+                override suspend fun getProfile(id: String): Profile? = null
+                override suspend fun findByHandle(handle: String): Profile? = null
+                override suspend fun searchByHandle(handlePrefix: String, limit: Int) =
+                    emptyList<Profile>()
+                override suspend fun createProfile(profile: Profile) = profile
+                override suspend fun updateProfile(profile: Profile) = profile
+            },
+            auth = object : AuthRepository {
+                override val user = signedInUser
+                override suspend fun signIn(email: String, password: String) = Unit
+                override suspend fun signUp(email: String, password: String) = Unit
+                override suspend fun signOut() = Unit
+            },
+            locations = LocationSource { Coordinates(43.4516, -80.4925) }
+        )
+        assertEquals(placeById("waterloo"), located.nearestHomeCity())
+    }
+
+    @Test
+    fun `nearest home city is null when the device can't say`() = runTest {
+        assertNull(profiles.nearestHomeCity())
     }
 
     @Test

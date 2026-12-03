@@ -36,5 +36,9 @@ object ApproximatePlaces {
         )
     }
 
+    /** The city from [cities] closest to [position]: a home city is always one of the list. */
+    fun nearestCity(position: Coordinates, cities: List<Place> = letterPlaces): Place =
+        cities.minBy { distanceKm(it, Place("", "", "", position.latitude, position.longitude)) }
+
     private fun snap(degrees: Double): Double = round(degrees / GRID_DEGREES) / 10.0
 }

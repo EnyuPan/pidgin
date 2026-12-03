@@ -1,10 +1,25 @@
 package ca.uwaterloo.cs346.pidgin.domain.profile
 
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
+import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
+import ca.uwaterloo.cs346.pidgin.domain.sky.ApproximatePlaces
+import ca.uwaterloo.cs346.pidgin.domain.sky.LocationSource
 
-class ProfileUseCases(private val repository: ProfileRepository, private val auth: AuthRepository) {
+class ProfileUseCases(
+    private val repository: ProfileRepository,
+    private val auth: AuthRepository,
+    // Defaults to "can't tell" so platforms and tests without a location service still work.
+    private val locations: LocationSource = LocationSource { null }
+) {
     suspend fun myProfile(): Profile? = repository.getProfile(currentUserId())
+
+    /**
+     * The built-in city closest to where the device roughly is, or null when the device
+     * can't or won't say. Only the city is kept, never the position itself.
+     */
+    suspend fun nearestHomeCity(): Place? =
+        locations.approximate()?.let { ApproximatePlaces.nearestCity(it) }
 
     suspend fun findByHandle(handle: String): Profile? {
         val cleanHandle = handle.trim().removePrefix("@").lowercase()

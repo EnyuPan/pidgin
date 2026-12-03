@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +77,14 @@ fun ProfileSetupScreen(viewModel: ProfileViewModel, onSignOut: () -> Unit) {
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.ink2
                 )
-                ProfileForm(null, state.busy, "Create profile", viewModel::create)
+                ProfileForm(
+                    null,
+                    state.busy,
+                    "Create profile",
+                    viewModel::create,
+                    locatedHomeCity = state.locatedHomeCity,
+                    onLocateHomeCity = viewModel::locateHomeCity
+                )
             }
             StatusMessage(state.message)
             TextAction("Sign out", onClick = onSignOut)
@@ -109,7 +117,14 @@ fun DovecoteScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.ink
                 )
-                ProfileForm(profile, state.busy, "Save", viewModel::update) {
+                ProfileForm(
+                    profile,
+                    state.busy,
+                    "Save",
+                    viewModel::update,
+                    locatedHomeCity = state.locatedHomeCity,
+                    onLocateHomeCity = viewModel::locateHomeCity
+                ) {
                     TextAction("Cancel", onClick = viewModel::cancelEditing)
                 }
                 StatusMessage(state.message)
@@ -270,6 +285,8 @@ private fun ProfileForm(
     busy: Boolean,
     buttonText: String,
     onSubmit: (String, String, String, List<String>, String?) -> Unit,
+    locatedHomeCity: Place? = null,
+    onLocateHomeCity: () -> Unit = {},
     secondary: @Composable () -> Unit = {}
 ) {
     var handle by remember { mutableStateOf(profile?.handle.orEmpty()) }
@@ -277,6 +294,9 @@ private fun ProfileForm(
     var bio by remember { mutableStateOf(profile?.bio.orEmpty()) }
     var interests by remember { mutableStateOf(profile?.interests.orEmpty()) }
     var homeCity by remember { mutableStateOf(profile?.homeCity) }
+    LaunchedEffect(locatedHomeCity) {
+        if (locatedHomeCity != null) homeCity = locatedHomeCity
+    }
     val maxBio = ProfileUseCases.MAX_BIO_LENGTH
 
     // Live preview so users see their initials circle while typing their name.
@@ -338,7 +358,12 @@ private fun ProfileForm(
             }
         }
     }
-    HomeCityField(homeCity, enabled = !busy, onSelect = { homeCity = it })
+    HomeCityField(
+        homeCity,
+        enabled = !busy,
+        onSelect = { homeCity = it },
+        onLocate = onLocateHomeCity
+    )
     Row(
         horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
         verticalAlignment = Alignment.CenterVertically
@@ -357,15 +382,24 @@ private fun ProfileForm(
  * the value opens the list of cities. Only the city is ever stored or shown.
  */
 @Composable
-private fun HomeCityField(selected: Place?, enabled: Boolean, onSelect: (Place?) -> Unit) {
+private fun HomeCityField(
+    selected: Place?,
+    enabled: Boolean,
+    onSelect: (Place?) -> Unit,
+    onLocate: () -> Unit
+) {
     val colors = PidginTheme.colors
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.s)) {
-        Text(
-            "Home city (optional)",
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.ink2
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Home city (optional)",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.ink2,
+                modifier = Modifier.weight(1f)
+            )
+            TextAction("Use my location", onClick = onLocate, enabled = enabled)
+        }
         Box {
             Row(
                 modifier = Modifier

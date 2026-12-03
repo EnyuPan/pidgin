@@ -2,6 +2,7 @@ package ca.uwaterloo.cs346.pidgin.data.profile
 
 import ca.uwaterloo.cs346.pidgin.data.SupabaseConfig
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileRepository
 import io.ktor.client.HttpClient
@@ -17,6 +18,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -118,6 +120,8 @@ class SupabaseProfileRepository(
         put("display_name", displayName)
         put("bio", bio)
         put("interests", buildJsonArray { interests.forEach { add(JsonPrimitive(it)) } })
+        // JsonNull (not an omitted key) so that clearing the city clears the column.
+        if (homeCity == null) put("home_city", JsonNull) else put("home_city", homeCity.id)
     }.toString()
 
     private fun JsonObject.toProfile() = Profile(
@@ -126,13 +130,14 @@ class SupabaseProfileRepository(
         displayName = checkNotNull(string("display_name")),
         bio = string("bio").orEmpty(),
         interests = this["interests"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }
-            ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
+            ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+        homeCity = placeById(string("home_city"))
     )
 
     private fun JsonObject.string(key: String) = this[key]?.jsonPrimitive?.contentOrNull
 
     private companion object {
-        const val COLUMNS = "id,handle,display_name,bio,interests"
+        const val COLUMNS = "id,handle,display_name,bio,interests,home_city"
 
         // Postgres error codes returned by PostgREST.
         const val UNIQUE_VIOLATION = "23505"

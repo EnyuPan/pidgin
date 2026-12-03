@@ -31,6 +31,8 @@ which counts how much of our code is ai generated
 - Used Claude Code to add stationery to letter templates (paper backgrounds and font
   choices) and save it with each letter and skywriting.
 
+- Used Claude Code to add home cities to profiles and let senders choose when a letter lands.
+
 ## David
 
 - Used Claude Code to turn the Sky into a real street map: Web Mercator map math with

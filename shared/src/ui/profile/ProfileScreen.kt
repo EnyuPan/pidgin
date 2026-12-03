@@ -1,6 +1,8 @@
 package ca.uwaterloo.cs346.pidgin.ui.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileInterests
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
@@ -207,6 +214,7 @@ private fun ProfileHeader(profile: Profile, editEnabled: Boolean, onEdit: () -> 
             color = colors.ink
         )
         Text("@${profile.handle}", style = PidginTheme.meta)
+        profile.homeCity?.let { Text("${it.name}, ${it.country}", style = PidginTheme.meta) }
         if (profile.bio.isNotEmpty()) {
             Spacer(Modifier.height(PidginTheme.spacing.xs))
             Text(
@@ -261,13 +269,14 @@ private fun ProfileForm(
     profile: Profile?,
     busy: Boolean,
     buttonText: String,
-    onSubmit: (String, String, String, List<String>) -> Unit,
+    onSubmit: (String, String, String, List<String>, String?) -> Unit,
     secondary: @Composable () -> Unit = {}
 ) {
     var handle by remember { mutableStateOf(profile?.handle.orEmpty()) }
     var displayName by remember { mutableStateOf(profile?.displayName.orEmpty()) }
     var bio by remember { mutableStateOf(profile?.bio.orEmpty()) }
     var interests by remember { mutableStateOf(profile?.interests.orEmpty()) }
+    var homeCity by remember { mutableStateOf(profile?.homeCity) }
     val maxBio = ProfileUseCases.MAX_BIO_LENGTH
 
     // Live preview so users see their initials circle while typing their name.
@@ -329,12 +338,76 @@ private fun ProfileForm(
             }
         }
     }
+    HomeCityField(homeCity, enabled = !busy, onSelect = { homeCity = it })
     Row(
         horizontalArrangement = Arrangement.spacedBy(PidginTheme.spacing.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PidginButton(buttonText, onClick = { onSubmit(handle, displayName, bio, interests) }, enabled = !busy)
+        PidginButton(
+            buttonText,
+            onClick = { onSubmit(handle, displayName, bio, interests, homeCity?.id) },
+            enabled = !busy
+        )
         secondary()
+    }
+}
+
+/**
+ * The home city, laid out like the text fields above it: label, value, rule, hint. Tapping
+ * the value opens the list of cities. Only the city is ever stored or shown.
+ */
+@Composable
+private fun HomeCityField(selected: Place?, enabled: Boolean, onSelect: (Place?) -> Unit) {
+    val colors = PidginTheme.colors
+    var expanded by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(PidginTheme.spacing.s)) {
+        Text(
+            "Home city (optional)",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.ink2
+        )
+        Box {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = enabled, role = Role.Button) { expanded = true },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    selected?.let { "${it.name}, ${it.country}" } ?: "Choose a city",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (selected == null) colors.ink2 else colors.ink,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("Change", style = MaterialTheme.typography.labelMedium, color = colors.ink2)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                if (selected != null) {
+                    DropdownMenuItem(
+                        text = { Text("No city") },
+                        onClick = {
+                            onSelect(null)
+                            expanded = false
+                        }
+                    )
+                }
+                letterPlaces.forEach { place ->
+                    DropdownMenuItem(
+                        text = { Text("${place.name}, ${place.country}") },
+                        onClick = {
+                            onSelect(place)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+        Rule()
+        Text(
+            "Pigeons fly to and from here. Only the city is shown.",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.ink2
+        )
     }
 }
 

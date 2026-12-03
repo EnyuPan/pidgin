@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -34,7 +35,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ca.uwaterloo.cs346.pidgin.domain.letter.Landing
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.landingTime
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
 import ca.uwaterloo.cs346.pidgin.domain.letter.pigeonFlightTime
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
@@ -47,6 +50,8 @@ import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
 
 /**
  * Seal and send (docs/wire-vellum.png, screen 5): address the letter, see when it will
@@ -62,20 +67,32 @@ fun SealLetterScreen(
     onRefreshFriends: () -> Unit,
     onSearchRecipients: (String) -> Unit,
     onClearRecipientMatches: () -> Unit,
-    onSend: (String, Place, Place) -> Unit,
+    onSend: (String, Place, Place, Landing) -> Unit,
     onSendToSky: (Place) -> Unit,
     onDone: () -> Unit,
     sendingToSky: Boolean = false,
     skyMessage: String? = null,
-    initialRecipient: String = ""
+    initialRecipient: String = "",
+    senderHome: Place? = null
 ) {
     var recipientHandle by rememberSaveable { mutableStateOf(initialRecipient) }
-    var originId by rememberSaveable { mutableStateOf(letterPlaces.first().id) }
+    var originId by rememberSaveable { mutableStateOf(senderHome?.id ?: letterPlaces.first().id) }
     var destinationId by rememberSaveable { mutableStateOf(letterPlaces[1].id) }
+    var landingName by rememberSaveable { mutableStateOf(Landing.PigeonSpeed.name) }
     var pressingWax by rememberSaveable { mutableStateOf(false) }
+    val landing = Landing.valueOf(landingName)
     val origin = letterPlaces.first { it.id == originId }
     val destination = letterPlaces.first { it.id == destinationId }
     val colors = PidginTheme.colors
+
+    // An exact username that belongs to a known profile with a home city sets where the
+    // pigeon flies to. The sender can still change it afterwards.
+    val typedHandle = recipientHandle.trim().removePrefix("@").lowercase()
+    val recipientHome = (state.recipientMatches + friends.friends)
+        .firstOrNull { it.handle == typedHandle }?.homeCity
+    LaunchedEffect(recipientHome) {
+        if (recipientHome != null) destinationId = recipientHome.id
+    }
 
     LaunchedEffect(state.sentLetterId) {
         if (state.sentLetterId != null) onDone()
@@ -88,7 +105,7 @@ fun SealLetterScreen(
     if (pressingWax) {
         WaxPressing(
             senderName = senderName,
-            onPressed = { onSend(recipientHandle, origin, destination) }
+            onPressed = { onSend(recipientHandle, origin, destination, landing) }
         )
         return
     }
@@ -134,24 +151,22 @@ fun SealLetterScreen(
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.ink
             )
-            // Pigeon speed is the default, and it's explained in one line.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, colors.ink)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    "Pigeon speed",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.ink
-                )
-                Text(
-                    "${origin.name} to ${destination.name}, " +
-                        LetterTimeFormats.flight(pigeonFlightTime(origin, destination)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.ink2
+            val now = Clock.System.now()
+            val flight = pigeonFlightTime(origin, destination)
+            Landing.entries.forEach { option ->
+                LandingOption(
+                    title = option.label,
+                    subtitle = if (option.wait == null) {
+                        "${origin.name} to ${destination.name}, " + LetterTimeFormats.flight(flight)
+                    } else {
+                        LetterTimeFormats.landsOn(
+                            now,
+                            landingTime(now, flight, option),
+                            TimeZone.currentSystemDefault()
+                        )
+                    },
+                    selected = option == landing,
+                    onSelect = { landingName = option.name }
                 )
             }
             Text(
@@ -215,6 +230,28 @@ private fun WaxPressing(senderName: String, onPressed: () -> Unit) {
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun LandingOption(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onSelect: () -> Unit
+) {
+    val colors = PidginTheme.colors
+    val borderColor = if (selected) colors.ink else colors.ink2.copy(alpha = 0.35f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, borderColor)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = colors.ink)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.ink2)
     }
 }
 

@@ -2,6 +2,7 @@ package ca.uwaterloo.cs346.pidgin.ui.letter
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ca.uwaterloo.cs346.pidgin.domain.letter.Landing
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterUseCases
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
@@ -78,13 +79,21 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
         body: String,
         origin: Place,
         destination: Place,
-        stationery: Stationery = Stationery.Default
+        stationery: Stationery = Stationery.Default,
+        landing: Landing = Landing.PigeonSpeed
     ) {
         if (mutableState.value.sending) return
         viewModelScope.launch {
             mutableState.update { it.copy(sending = true, message = null, sentLetterId = null) }
             try {
-                val sent = letters.send(recipientHandle, body, origin, destination, stationery)
+                val sent = letters.send(
+                    recipientHandle,
+                    body,
+                    origin,
+                    destination,
+                    stationery,
+                    landing
+                )
                 mutableState.update { it.copy(sentLetterId = sent.id) }
                 refresh()
             } catch (e: CancellationException) {

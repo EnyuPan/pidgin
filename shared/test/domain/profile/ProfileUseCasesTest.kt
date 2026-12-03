@@ -2,9 +2,11 @@ package ca.uwaterloo.cs346.pidgin.domain.profile
 
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthUser
+import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
@@ -63,6 +65,26 @@ class ProfileUseCasesTest {
     fun `update defaults interests to empty`() = runTest {
         saved += Profile("user-123", "valid", "Name", interests = listOf("Music"))
         assertEquals(emptyList(), profiles.updateProfile("valid", "New name", "").interests)
+    }
+
+    @Test
+    fun `create stores a known home city`() = runTest {
+        val profile = profiles.createProfile("pidgin_fan", "Name", "", homeCityId = "waterloo")
+        assertEquals(placeById("waterloo"), profile.homeCity)
+    }
+
+    @Test
+    fun `blank home city id means no city`() = runTest {
+        assertNull(profiles.createProfile("pidgin_fan", "Name", "", homeCityId = "  ").homeCity)
+        assertNull(profiles.updateProfile("pidgin_fan", "Name", "", homeCityId = null).homeCity)
+    }
+
+    @Test
+    fun `reject unknown home city`() = runTest {
+        val error = assertFailsWith<IllegalArgumentException> {
+            profiles.createProfile("pidgin_fan", "Name", "", homeCityId = "atlantis")
+        }
+        assertEquals("Choose a city from the list.", error.message)
     }
 
     @Test

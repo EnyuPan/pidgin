@@ -4,6 +4,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * The letter-like phrases about a pigeon's flight: when a letter lands, when one landed,
@@ -35,10 +37,22 @@ object LetterTimeFormats {
 
     /** "about an hour", "about 7 hours", "about 3 days" — how long a flight takes. */
     fun flight(duration: Duration): String = when {
-        duration <= 1.hours -> "about an hour"
+        duration < 2.hours -> "about an hour"
         duration < 1.days -> "about ${duration.inWholeHours} hours"
         duration < 2.days -> "about a day"
         else -> "about ${duration.inWholeDays} days"
+    }
+
+    /**
+     * "Lands Wed, Dec 9", or "Lands Wed, Dec 9, 2027" when it lands in another year than
+     * [now]'s. Dates are read in [zone].
+     */
+    fun landsOn(now: Instant, arrivesAt: Instant, zone: TimeZone): String {
+        val date = arrivesAt.toLocalDateTime(zone).date
+        val day = date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+        val month = date.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+        val year = if (date.year == now.toLocalDateTime(zone).year) "" else ", ${date.year}"
+        return "Lands $day, $month ${date.day}$year"
     }
 
     /** "412 words", "1 word", "No words yet". */

@@ -1,6 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.domain.profile
 
 import ca.uwaterloo.cs346.pidgin.domain.auth.AuthRepository
+import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
 
 class ProfileUseCases(private val repository: ProfileRepository, private val auth: AuthRepository) {
     suspend fun myProfile(): Profile? = repository.getProfile(currentUserId())
@@ -26,21 +27,24 @@ class ProfileUseCases(private val repository: ProfileRepository, private val aut
         handle: String,
         displayName: String,
         bio: String,
-        interests: List<String> = emptyList()
-    ): Profile = repository.createProfile(validated(handle, displayName, bio, interests))
+        interests: List<String> = emptyList(),
+        homeCityId: String? = null
+    ): Profile = repository.createProfile(validated(handle, displayName, bio, interests, homeCityId))
 
     suspend fun updateProfile(
         handle: String,
         displayName: String,
         bio: String,
-        interests: List<String> = emptyList()
-    ): Profile = repository.updateProfile(validated(handle, displayName, bio, interests))
+        interests: List<String> = emptyList(),
+        homeCityId: String? = null
+    ): Profile = repository.updateProfile(validated(handle, displayName, bio, interests, homeCityId))
 
     private fun validated(
         handle: String,
         displayName: String,
         bio: String,
-        interests: List<String>
+        interests: List<String>,
+        homeCityId: String?
     ): Profile {
         // Mirrors the checks on public.profiles so users get a clear message early.
         val cleanHandle = handle.trim().removePrefix("@").lowercase()
@@ -58,7 +62,19 @@ class ProfileUseCases(private val repository: ProfileRepository, private val aut
             "Interests must not contain duplicates."
         }
         require(interests.all { it in ProfileInterests.all }) { "Choose only available interests." }
-        return Profile(currentUserId(), cleanHandle, cleanName, cleanBio, interests.toList())
+        // A blank id means "no city"; anything else must be a city from the built-in list.
+        val cleanCityId = homeCityId?.trim()?.takeIf { it.isNotEmpty() }
+        val homeCity = cleanCityId?.let {
+            requireNotNull(placeById(it)) { "Choose a city from the list." }
+        }
+        return Profile(
+            currentUserId(),
+            cleanHandle,
+            cleanName,
+            cleanBio,
+            interests.toList(),
+            homeCity
+        )
     }
 
     private fun currentUserId() = checkNotNull(auth.user.value?.id) { "Sign in first." }

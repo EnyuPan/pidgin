@@ -1,11 +1,14 @@
 package ca.uwaterloo.cs346.pidgin.domain.profile
 
+import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+
 data class Profile(
     val id: String,
     val handle: String,
     val displayName: String,
     val bio: String = "",
-    val interests: List<String> = emptyList()
+    val interests: List<String> = emptyList(),
+    val homeCity: Place? = null
 )
 
 interface ProfileRepository {

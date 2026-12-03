@@ -40,6 +40,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.landingTime
 import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
 import ca.uwaterloo.cs346.pidgin.domain.letter.pigeonFlightTime
+import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
@@ -51,6 +52,7 @@ import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlinx.datetime.TimeZone
 
 /**
@@ -76,22 +78,32 @@ fun SealLetterScreen(
     senderHome: Place? = null
 ) {
     var recipientHandle by rememberSaveable { mutableStateOf(initialRecipient) }
-    var originId by rememberSaveable { mutableStateOf(senderHome?.id ?: letterPlaces.first().id) }
-    var destinationId by rememberSaveable { mutableStateOf(letterPlaces[1].id) }
+    // Both ends start blank unless a home city is known, so a pigeon never flies from a city
+    // nobody chose.
+    var originId by rememberSaveable { mutableStateOf(senderHome?.id) }
+    var destinationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var filledDestinationId by rememberSaveable { mutableStateOf<String?>(null) }
     var landingName by rememberSaveable { mutableStateOf(Landing.PigeonSpeed.name) }
     var pressingWax by rememberSaveable { mutableStateOf(false) }
     val landing = Landing.valueOf(landingName)
-    val origin = letterPlaces.first { it.id == originId }
-    val destination = letterPlaces.first { it.id == destinationId }
+    val origin = placeById(originId)
+    val destination = placeById(destinationId)
     val colors = PidginTheme.colors
 
     // An exact username that belongs to a known profile with a home city sets where the
-    // pigeon flies to. The sender can still change it afterwards.
+    // pigeon flies to. The sender can still change it afterwards. Switching to someone with
+    // no home city clears a city that was filled in for the previous recipient.
     val typedHandle = recipientHandle.trim().removePrefix("@").lowercase()
     val recipientHome = (state.recipientMatches + friends.friends)
         .firstOrNull { it.handle == typedHandle }?.homeCity
     LaunchedEffect(recipientHome) {
-        if (recipientHome != null) destinationId = recipientHome.id
+        if (recipientHome != null) {
+            destinationId = recipientHome.id
+            filledDestinationId = recipientHome.id
+        } else if (destinationId == filledDestinationId) {
+            destinationId = null
+            filledDestinationId = null
+        }
     }
 
     LaunchedEffect(state.sentLetterId) {
@@ -105,7 +117,11 @@ fun SealLetterScreen(
     if (pressingWax) {
         WaxPressing(
             senderName = senderName,
-            onPressed = { onSend(recipientHandle, origin, destination, landing) }
+            onPressed = {
+                if (origin != null && destination != null) {
+                    onSend(recipientHandle, origin, destination, landing)
+                }
+            }
         )
         return
     }
@@ -152,16 +168,25 @@ fun SealLetterScreen(
                 color = colors.ink
             )
             val now = Clock.System.now()
-            val flight = pigeonFlightTime(origin, destination)
+            val flight = if (origin != null && destination != null) {
+                pigeonFlightTime(origin, destination)
+            } else {
+                null
+            }
             Landing.entries.forEach { option ->
                 LandingOption(
                     title = option.label,
                     subtitle = if (option.wait == null) {
-                        "${origin.name} to ${destination.name}, " + LetterTimeFormats.flight(flight)
+                        if (origin != null && destination != null && flight != null) {
+                            "${origin.name} to ${destination.name}, " +
+                                LetterTimeFormats.flight(flight)
+                        } else {
+                            "Choose where it flies from and to."
+                        }
                     } else {
                         LetterTimeFormats.landsOn(
                             now,
-                            landingTime(now, flight, option),
+                            landingTime(now, flight ?: Duration.ZERO, option),
                             TimeZone.currentSystemDefault()
                         )
                     },
@@ -187,13 +212,15 @@ fun SealLetterScreen(
                 text = if (state.sending) "Sealing..." else "Seal with wax",
                 style = PidginButtonStyle.Seal,
                 onClick = { pressingWax = true },
-                enabled = !state.sending && recipientHandle.isNotBlank(),
+                enabled = !state.sending && recipientHandle.isNotBlank() &&
+                    origin != null && destination != null,
                 modifier = Modifier.weight(1f)
             )
         }
         TextAction(
             if (sendingToSky) "Sending it to the sky..." else "Or send it to the sky from here.",
-            onClick = { if (!sendingToSky) onSendToSky(origin) },
+            onClick = { if (!sendingToSky && origin != null) onSendToSky(origin) },
+            enabled = origin != null,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
     }
@@ -315,7 +342,7 @@ private fun LabelledLine(label: String, value: String) {
 }
 
 @Composable
-private fun PlaceLine(label: String, selected: Place, onSelect: (Place) -> Unit) {
+private fun PlaceLine(label: String, selected: Place?, onSelect: (Place) -> Unit) {
     val colors = PidginTheme.colors
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -328,12 +355,22 @@ private fun PlaceLine(label: String, selected: Place, onSelect: (Place) -> Unit)
             ) {
                 Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.ink2)
                 Text(
-                    "${selected.name}, ${selected.country}",
+                    selected?.let { "${it.name}, ${it.country}" } ?: "",
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.ink,
                     modifier = Modifier.weight(1f)
                 )
-                Text("Change", style = MaterialTheme.typography.labelMedium, color = colors.ink2)
+                Text(
+                    if (selected ==
+                        null
+                    ) {
+                        "Choose"
+                    } else {
+                        "Change"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.ink2
+                )
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 letterPlaces.forEach { place ->
@@ -391,7 +428,12 @@ private fun FriendPickerAction(state: FriendUiState, onSelect: (String) -> Unit)
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             state.friends.forEach { friend ->
                 DropdownMenuItem(
-                    text = { Text("${friend.displayName} (@${friend.handle})") },
+                    text = {
+                        Text(
+                            "${friend.displayName} (@${friend.handle})" +
+                                (friend.homeCity?.let { " · ${it.name}" } ?: "")
+                        )
+                    },
                     onClick = {
                         onSelect(friend.handle)
                         expanded = false

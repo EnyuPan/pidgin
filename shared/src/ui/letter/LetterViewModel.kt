@@ -22,9 +22,10 @@ data class LetterUiState(
     val refreshing: Boolean = false,
     val sending: Boolean = false,
     val markingReadIds: Set<String> = emptySet(),
+    // Sent letters whose pigeon is still in the air.
     val inFlight: List<Letter> = emptyList(),
-    // Pigeons still in the air. Letters held to land later don't count once the pigeon is back.
-    val flyingPigeons: Int = 0,
+    // Sent letters whose pigeon is back home but that haven't landed yet.
+    val waitingToLand: List<Letter> = emptyList(),
     val received: List<Letter> = emptyList(),
     val message: String? = null,
     val readMessage: String? = null,
@@ -33,7 +34,7 @@ data class LetterUiState(
     val recipientMatches: List<Profile> = emptyList()
 ) {
     val remainingPigeons: Int
-        get() = (LetterUseCases.MAX_IN_FLIGHT_PIGEONS - flyingPigeons).coerceAtLeast(0)
+        get() = (LetterUseCases.MAX_IN_FLIGHT_PIGEONS - inFlight.size).coerceAtLeast(0)
 
     val canWriteLetter: Boolean
         get() = remainingPigeons > 0
@@ -58,8 +59,10 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
                 val now = letters.now()
                 mutableState.update {
                     it.copy(
-                        inFlight = sent.filter { letter -> letter.arrivesAt > now },
-                        flyingPigeons = sent.count { letter -> letter.pigeonFlying(now) },
+                        inFlight = sent.filter { letter -> letter.pigeonFlying(now) },
+                        waitingToLand = sent.filter { letter ->
+                            !letter.pigeonFlying(now) && letter.arrivesAt > now
+                        },
                         received = received,
                         loading = false
                     )

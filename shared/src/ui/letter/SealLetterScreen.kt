@@ -184,11 +184,17 @@ fun SealLetterScreen(
                             "Choose where it flies from and to."
                         }
                     } else {
-                        LetterTimeFormats.landsOn(
+                        val lands = LetterTimeFormats.landsOn(
                             now,
                             landingTime(now, flight ?: Duration.ZERO, option),
                             TimeZone.currentSystemDefault()
                         )
+                        if (flight != null && option.wait > flight) {
+                            "Your pigeon is back in ${LetterTimeFormats.flight(flight)}; " +
+                                lands.replaceFirstChar { it.lowercase() }
+                        } else {
+                            lands
+                        }
                     },
                     selected = option == landing,
                     onSelect = { landingName = option.name }

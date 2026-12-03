@@ -12,6 +12,9 @@ which counts how much of our code is ai generated
 
 - Used Claude Code to fix a blank strip on the Sky map in wide windows.
 
+- Used Claude Code to split letters into "In flight" and "Waiting to land" so the pigeon
+  counter matches the list, and to show when the pigeon is back on the seal screen.
+
 - Used ai to help setup kotlin toolchain. I needed assistance making sure that the cmd line
   init tools did not overwrite our readme and I used it to give me the commands to run
 

@@ -44,7 +44,8 @@ class ProfileUseCases(
         bio: String,
         interests: List<String> = emptyList(),
         homeCityId: String? = null
-    ): Profile = repository.createProfile(validated(handle, displayName, bio, interests, homeCityId))
+    ): Profile =
+        repository.createProfile(validated(handle, displayName, bio, interests, homeCityId))
 
     suspend fun updateProfile(
         handle: String,
@@ -52,7 +53,8 @@ class ProfileUseCases(
         bio: String,
         interests: List<String> = emptyList(),
         homeCityId: String? = null
-    ): Profile = repository.updateProfile(validated(handle, displayName, bio, interests, homeCityId))
+    ): Profile =
+        repository.updateProfile(validated(handle, displayName, bio, interests, homeCityId))
 
     private fun validated(
         handle: String,

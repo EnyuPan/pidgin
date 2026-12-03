@@ -26,9 +26,9 @@ class SupabaseFriendRepositoryTest {
             MockEngine { request ->
                 assertEquals(
                     "requester:profiles!friendships_requester_id_fkey" +
-                        "(id,handle,display_name,bio,interests)," +
+                        "(id,handle,display_name,bio,interests,home_city)," +
                         "recipient:profiles!friendships_recipient_id_fkey" +
-                        "(id,handle,display_name,bio,interests)",
+                        "(id,handle,display_name,bio,interests,home_city)",
                     request.url.parameters["select"]
                 )
                 respond(

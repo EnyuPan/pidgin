@@ -32,7 +32,7 @@ class SupabaseProfileRepositoryTest {
         val client = HttpClient(
             MockEngine { request ->
                 assertEquals(
-                    "id,handle,display_name,bio,interests",
+                    "id,handle,display_name,bio,interests,home_city",
                     request.url.parameters["select"]
                 )
                 val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
@@ -102,7 +102,7 @@ class SupabaseProfileRepositoryTest {
         client.use {
             val repository = SupabaseProfileRepository(client, session)
             repository.updateProfile(
-                Profile("user-123", "pidgin", "Pidgin", "", placeById("tokyo"))
+                Profile("user-123", "pidgin", "Pidgin", "", homeCity = placeById("tokyo"))
             )
             repository.updateProfile(Profile("user-123", "pidgin", "Pidgin"))
         }

@@ -1,15 +1,13 @@
 # Pidgin
 
-Pidgin brings back the letter. Write or speak something that deserves more than a text, seal it as a dated PDF, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters reach people through the channels they already use (email, in-app inbox), so the recipient never needs the app. A live flight map shows every pigeon in transit.
+Pidgin brings back the letter. Write or speak something that deserves more than a text, seal it as a dated PDF, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now.  A live flight map shows every pigeon in transit.
+
+Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event.
 
 ## Releases
 
-- [Version 0.20.0 Release — Android APK and macOS installer](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.20.0-Release)
+- [Version 0.40.0 Release — Android APK and macOS installer](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release)
 - [Build and packaging instructions](docs/releases/packaging.md)
-
-## Product vision
-
-Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pidgin holding the recipient's address so the sender never needs to know it. See `docs/pigeon-physical-proposal.md`.
 
 ## Team
 - David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
@@ -30,7 +28,7 @@ Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client
 
 - **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main` except e.g. quick edits of the README.
 - **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any doc affected is updated.
-- **Communication.** [Discord/Slack] for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
+- **Communication.** [Discord] for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
 - **Availability.** Each member lists exam dates and known absences in `docs/availability.md` by Week 3.
 - **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
 - **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs, and reviews, and is reviewed at each demo.
@@ -59,21 +57,24 @@ gantt
     section Disruptions
         Reading week           :crit, 2026-10-10, 2026-10-18
     section Sprint 1
-        Scaffold, server (Francesco) :2026-09-21, 2026-09-27
+        Scaffold; set up CI/CD (Francesco) :2026-09-21, 2026-09-27
         Rudimentary UI (David)   :2026-09-21, 2026-10-11
-        Storage with SQLite, Supabase (Francesco):2026-09-21, 2026-10-11
-        Composition and templates (Enyu)      :2026-09-27, 2026-10-18
+        Remote Storage with Supabase (Francesco):2026-09-21, 2026-10-11
+        Letter sending (Enyu)      :2026-09-27, 2026-10-18
         Profiles and authentications (Priyanshi)   :2026-10-04, 2026-10-25
         Inbox, desk (Enyu)   :2026-10-18, 2026-10-25
     section Sprint 2
-        Set up geocoding/map (David)   :2026-10-18, 2026-11-01
-        Letter sending, scheduler (Enyu) :2026-11-01, 2026-11-15
-        Integrate map with scheduler/contacts (David) :2026-11-01, 2026-11-15
-        Contacts, friend requests (Priyanshi) :2026-10-25, 2026-11-15
+        Contacts and friend requests (Enyu) :2026-11-01, 2026-11-15
+        In-app notifications (Enyu) :2026-11-01, 2026-11-15
+        Letter templates (Priyanshi) :2026-11-01, 2026-11-15
+        Sky screen (map/geocoding) (David) :2026-10-25, 2026-11-15
+        Skywriting (David) :2026-10-25, 2026-11-15
     section Sprint 3
-        Voice memos (David)       :2026-11-15, 2026-11-22
-        Anonymous letters/strange pen pals (Enyu)   :2026-11-15, 2026-11-29
-        Contacts from external sources - loading from phone, etc. :2026-11-15, 2026-11-29
+        Profile interest tags (Enyu)   :2026-11-15, 2026-11-29
+        Aesthetics for letters (Francesco)   :2026-11-15, 2026-11-29
+        UI polish (Francesco)   :2026-11-15, 2026-11-29
+        Home cities & letter speeds (Enyu) :2026-11-15, 2026-11-29
+        Voice memos (David)       :2026-11-15, 2026-11-29
         Stationery, polish, release (Priyanshi)    :2026-11-29, 2026-12-03
 ```
 

@@ -12,6 +12,6 @@ import org.koin.dsl.module
 val letterModule = module {
     single<LetterRepository> { SupabaseLetterRepository(get(), get()) }
     single<LetterClock> { LetterClock { Clock.System.now() } }
-    factory { LetterUseCases(get(), get(), get()) }
+    factory { LetterUseCases(get(), get(), get(), get()) }
     viewModel { LetterViewModel(get()) }
 }

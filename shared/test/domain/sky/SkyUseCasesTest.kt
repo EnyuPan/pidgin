@@ -10,6 +10,9 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.letterPlaces
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileRepository
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemoRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -69,8 +72,23 @@ class SkyUseCasesTest {
                 fetchedTiles += listOf(zoom, x, y)
                 return byteArrayOf(1)
             }
+        },
+        voiceMemos = object : VoiceMemoRepository {
+            override suspend fun upload(ownerId: String, memo: VoiceMemo) = "$ownerId/memo.wav"
+            override suspend fun download(path: String) = ByteArray(0)
         }
     )
+
+    @Test
+    fun `post uploads an enclosed voice memo for the sky to hear`() = runTest {
+        useCases.post(
+            "Hear the lake",
+            letterPlaces[0],
+            voiceMemo = VoiceMemo(byteArrayOf(1), 3_000)
+        )
+
+        assertEquals(EnclosedVoiceMemo("author-id/memo.wav", 3_000), posted.single().voiceMemo)
+    }
 
     @Test
     fun `posting from here pins the skywriting to roughly where the device is`() = runTest {

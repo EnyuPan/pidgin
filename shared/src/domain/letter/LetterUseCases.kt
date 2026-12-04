@@ -1,12 +1,16 @@
 package ca.uwaterloo.cs346.pidgin.domain.letter
 
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemoRepository
 import kotlin.time.Instant
 
 class LetterUseCases(
     private val letters: LetterRepository,
     private val profiles: ProfileUseCases,
     private val clock: LetterClock,
+    private val voiceMemos: VoiceMemoRepository,
     val maxInFlight: Int = MAX_IN_FLIGHT_PIGEONS
 ) {
     fun now(): Instant = clock.now()
@@ -38,7 +42,8 @@ class LetterUseCases(
         origin: Place,
         destination: Place,
         stationery: Stationery = Stationery.Default,
-        landing: Landing = Landing.PigeonSpeed
+        landing: Landing = Landing.PigeonSpeed,
+        voiceMemo: VoiceMemo? = null
     ): Letter {
         require(body.isNotBlank()) { "A letter needs some words." }
         val sender = checkNotNull(profiles.myProfile()) { "Set up your dovecote first." }
@@ -51,6 +56,10 @@ class LetterUseCases(
             PIGEONS_IN_FLIGHT_LIMIT_MESSAGE
         }
 
+        // The recording goes up first, so a letter never points at audio that is not there.
+        val enclosed = voiceMemo?.let {
+            EnclosedVoiceMemo(voiceMemos.upload(sender.id, it), it.durationMillis)
+        }
         val now = clock.now()
         val distance = distanceKm(origin, destination)
         val flightTime = pigeonFlightTime(origin, destination)
@@ -70,7 +79,8 @@ class LetterUseCases(
                 origin = origin,
                 destination = destination,
                 distanceKm = distance,
-                stationery = stationery
+                stationery = stationery,
+                voiceMemo = enclosed
             )
         )
     }

@@ -49,6 +49,7 @@ import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
+import ca.uwaterloo.cs346.pidgin.ui.format.VoiceFormats
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 import kotlin.time.Clock
@@ -75,7 +76,9 @@ fun SealLetterScreen(
     sendingToSky: Boolean = false,
     skyMessage: String? = null,
     initialRecipient: String = "",
-    senderHome: Place? = null
+    senderHome: Place? = null,
+    /** How long the enclosed voice memo runs, if one goes with the letter. */
+    enclosedVoiceMillis: Long? = null
 ) {
     var recipientHandle by rememberSaveable { mutableStateOf(initialRecipient) }
     // Both ends start blank unless a home city is known, so a pigeon never flies from a city
@@ -160,6 +163,9 @@ fun SealLetterScreen(
                 }
             )
             LabelledLine("From", senderName)
+            enclosedVoiceMillis?.let {
+                LabelledLine("Enclosed", "A voice memo, ${VoiceFormats.clock(it)}")
+            }
             PlaceLine(
                 "Flies from",
                 origin,

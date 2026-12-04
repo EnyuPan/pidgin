@@ -5,9 +5,14 @@ import ca.uwaterloo.cs346.pidgin.domain.auth.AuthUser
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileRepository
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemoRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -20,6 +25,17 @@ class LetterUseCasesTest {
     private val recipient = Profile("recipient-id", "recipient", "Recipient")
     private val savedLetters = mutableListOf<Letter>()
     private var markedRead: Triple<String, String, Instant>? = null
+    private val uploadedMemos = mutableListOf<Pair<String, VoiceMemo>>()
+    private var memoUploadFails = false
+
+    private val voiceMemos = object : VoiceMemoRepository {
+        override suspend fun upload(ownerId: String, memo: VoiceMemo): String {
+            check(!memoUploadFails) { "Could not send the voice memo." }
+            uploadedMemos.add(ownerId to memo)
+            return "$ownerId/memo-${uploadedMemos.size}.wav"
+        }
+        override suspend fun download(path: String) = ByteArray(0)
+    }
 
     private val profiles = ProfileUseCases(
         object : ProfileRepository {
@@ -55,7 +71,8 @@ class LetterUseCasesTest {
             }
         },
         profiles = profiles,
-        clock = LetterClock { now }
+        clock = LetterClock { now },
+        voiceMemos = voiceMemos
     )
 
     @Test
@@ -103,6 +120,38 @@ class LetterUseCasesTest {
         useCases.send("recipient", "Hello", letterPlaces[0], letterPlaces[1])
 
         assertEquals(Stationery.Default, savedLetters.single().stationery)
+    }
+
+    @Test
+    fun `send uploads an enclosed voice memo and points the letter at it`() = runTest {
+        val memo = VoiceMemo(byteArrayOf(1, 2, 3), durationMillis = 4_200)
+
+        useCases.send("recipient", "Listen", letterPlaces[0], letterPlaces[1], voiceMemo = memo)
+
+        assertEquals(sender.id, uploadedMemos.single().first)
+        assertEquals(
+            EnclosedVoiceMemo("sender-id/memo-1.wav", 4_200),
+            savedLetters.single().voiceMemo
+        )
+    }
+
+    @Test
+    fun `send without a voice memo uploads nothing`() = runTest {
+        useCases.send("recipient", "Hello", letterPlaces[0], letterPlaces[1])
+
+        assertTrue(uploadedMemos.isEmpty())
+        assertNull(savedLetters.single().voiceMemo)
+    }
+
+    @Test
+    fun `a failed memo upload sends no letter`() = runTest {
+        memoUploadFails = true
+        val memo = VoiceMemo(byteArrayOf(1), durationMillis = 2_000)
+
+        assertFailsWith<IllegalStateException> {
+            useCases.send("recipient", "Listen", letterPlaces[0], letterPlaces[1], voiceMemo = memo)
+        }
+        assertTrue(savedLetters.isEmpty())
     }
 
     @Test
@@ -175,7 +224,8 @@ class LetterUseCasesTest {
                 ) {}
             },
             profiles = profiles,
-            clock = LetterClock { currentTime }
+            clock = LetterClock { currentTime },
+            voiceMemos = voiceMemos
         )
 
         // Send 3 letters (reaching limit)

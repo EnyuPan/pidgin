@@ -45,6 +45,7 @@ import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
+import ca.uwaterloo.cs346.pidgin.ui.format.VoiceFormats
 import ca.uwaterloo.cs346.pidgin.ui.friend.FriendUiState
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
 
@@ -67,7 +68,9 @@ fun SealLetterScreen(
     onDone: () -> Unit,
     sendingToSky: Boolean = false,
     skyMessage: String? = null,
-    initialRecipient: String = ""
+    initialRecipient: String = "",
+    /** How long the enclosed voice memo runs, if one goes with the letter. */
+    enclosedVoiceMillis: Long? = null
 ) {
     var recipientHandle by rememberSaveable { mutableStateOf(initialRecipient) }
     var originId by rememberSaveable { mutableStateOf(letterPlaces.first().id) }
@@ -126,6 +129,9 @@ fun SealLetterScreen(
                 }
             )
             LabelledLine("From", senderName)
+            enclosedVoiceMillis?.let {
+                LabelledLine("Enclosed", "A voice memo, ${VoiceFormats.clock(it)}")
+            }
             PlaceLine("Flies from", origin, onSelect = { originId = it.id })
             PlaceLine("Flies to", destination, onSelect = { destinationId = it.id })
             Spacer(Modifier.height(4.dp))

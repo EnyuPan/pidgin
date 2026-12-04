@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,11 +46,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import ca.uwaterloo.cs346.pidgin.ui.components.FlightProgressBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
@@ -59,11 +62,17 @@ import ca.uwaterloo.cs346.pidgin.ui.components.Postmark
 import ca.uwaterloo.cs346.pidgin.ui.components.StationerySheet
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
 import ca.uwaterloo.cs346.pidgin.ui.components.TextAction
+import ca.uwaterloo.cs346.pidgin.ui.components.TextActionEmphasis
 import ca.uwaterloo.cs346.pidgin.ui.components.WaxSeal
 import ca.uwaterloo.cs346.pidgin.ui.components.stationeryLook
 import ca.uwaterloo.cs346.pidgin.ui.format.DeskFormats
 import ca.uwaterloo.cs346.pidgin.ui.format.LetterTimeFormats
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
+import ca.uwaterloo.cs346.pidgin.ui.voice.DictatePanel
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceMemoLine
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceTrack
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceUiState
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceViewModel
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.time.Clock
@@ -390,7 +399,10 @@ fun LetterDetailScreen(
     onBack: () -> Unit,
     onMarkRead: (String) -> Unit,
     onWriteBack: (Letter) -> Unit,
-    onExport: (Letter) -> ShareResult = { ShareResult.Shared }
+    onExport: (Letter) -> ShareResult = { ShareResult.Shared },
+    voice: VoiceUiState = VoiceUiState(),
+    onPlayVoice: (EnclosedVoiceMemo) -> Unit = {},
+    onStopVoice: () -> Unit = {}
 ) {
     var exportNote by remember { mutableStateOf<String?>(null) }
     val colors = PidginTheme.colors
@@ -415,6 +427,23 @@ fun LetterDetailScreen(
                     letter.origin.name
                 )
             )
+        }
+        // A voice memo came in the envelope: their voice, before (or after) their words.
+        letter.voiceMemo?.let { memo ->
+            VoiceMemoLine(
+                label = "${letter.senderName}'s voice",
+                durationMillis = memo.durationMillis,
+                playing = voice.playing == VoiceTrack.Received(memo.path),
+                onPlay = { onPlayVoice(memo) },
+                onStop = onStopVoice
+            )
+            voice.message?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
         // The letter is read on the stationery it was written on.
         StationerySheet(letter.stationery, modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -482,6 +511,7 @@ fun WriteLetterScreen(
     onChooseTemplate: () -> Unit,
     onExport: (String) -> ShareResult,
     onSeal: (String, Stationery) -> Unit,
+    voice: VoiceViewModel,
     initialBody: String = "",
     initialStationery: Stationery = Stationery.Default
 ) {
@@ -491,6 +521,16 @@ fun WriteLetterScreen(
     var font by rememberSaveable { mutableStateOf(initialStationery.font) }
     val stationery = Stationery(paper, font)
     var choosingStationery by rememberSaveable { mutableStateOf(false) }
+    var dictating by rememberSaveable { mutableStateOf(false) }
+    val voiceState by voice.state.collectAsStateWithLifecycle()
+    // Words written out from a recording join the letter once, after what is already there.
+    LaunchedEffect(voiceState.draft) {
+        voiceState.draft?.let { draft ->
+            body = if (body.isBlank()) draft else body.trimEnd() + "\n\n" + draft
+            voice.draftUsed()
+            dictating = false
+        }
+    }
     var exportNote by remember { mutableStateOf<String?>(null) }
     val colors = PidginTheme.colors
     val stamp = remember {
@@ -503,11 +543,23 @@ fun WriteLetterScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextAction("Close", onClick = onClose)
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TextAction("Template", onClick = onChooseTemplate)
                 TextAction(
                     if (choosingStationery) "Done" else "Stationery",
-                    onClick = { choosingStationery = !choosingStationery }
+                    onClick = {
+                        choosingStationery = !choosingStationery
+                        dictating = false
+                    }
+                )
+                TextAction(
+                    if (dictating) "Done" else "Dictate",
+                    onClick = {
+                        dictating = !dictating
+                        choosingStationery = false
+                    },
+                    // Closing while the microphone listens would leave it running unseen.
+                    enabled = !voiceState.recording
                 )
                 TextAction(
                     "Export",
@@ -540,6 +592,21 @@ fun WriteLetterScreen(
                 font = chosen.font
             }
         }
+        if (dictating) {
+            DictatePanel(
+                state = voiceState,
+                onStartRecording = voice::startRecording,
+                onStopRecording = voice::stopRecording,
+                onDictate = voice::dictate,
+                onEnclose = {
+                    voice.enclose()
+                    dictating = false
+                },
+                onDiscard = voice::discardRecording,
+                onPlayRecorded = voice::playRecorded,
+                onStopPlaying = voice::stopPlaying
+            )
+        }
         val look = stationeryLook(stationery)
         StationerySheet(stationery, modifier = Modifier.fillMaxWidth().weight(1f)) {
             BasicTextField(
@@ -551,6 +618,22 @@ fun WriteLetterScreen(
             ) { innerTextField ->
                 Box(Modifier.fillMaxSize()) { innerTextField() }
             }
+        }
+        voiceState.enclosed?.let { memo ->
+            VoiceMemoLine(
+                label = "Enclosed: your voice",
+                durationMillis = memo.durationMillis,
+                playing = voiceState.playing == VoiceTrack.Enclosed,
+                onPlay = voice::playEnclosed,
+                onStop = voice::stopPlaying,
+                trailing = {
+                    TextAction(
+                        "Remove",
+                        onClick = voice::removeEnclosed,
+                        emphasis = TextActionEmphasis.Destructive
+                    )
+                }
+            )
         }
         exportNote?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.ink2)
@@ -567,8 +650,11 @@ fun WriteLetterScreen(
             )
             PidginButton(
                 "Seal this letter",
-                onClick = { onSeal(body, stationery) },
-                enabled = body.isNotBlank()
+                onClick = {
+                    voice.stopPlaying()
+                    onSeal(body, stationery)
+                },
+                enabled = body.isNotBlank() && !voiceState.busy
             )
         }
     }

@@ -6,6 +6,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -17,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -185,6 +187,38 @@ class SupabaseLetterRepositoryTest {
 
         assertTrue(sentBody.contains("\"paper\":\"birthday\""))
         assertTrue(sentBody.contains("\"font\":\"handwritten\""))
+        // No memo, no memo columns: works before docs/sql-add-voice-memos.sql has run.
+        assertFalse(sentBody.contains("voice_memo"))
+    }
+
+    @Test
+    fun `a row with a voice memo maps to an enclosed memo`() = runTest {
+        val memoRow = row.replace(
+            "\"distance_km\":94.2,",
+            "\"distance_km\":94.2,\"voice_memo_path\":\"sender-id/a.wav\",\"voice_memo_millis\":4200,"
+        )
+        val client = HttpClient(MockEngine { respond(memoRow) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertEquals(EnclosedVoiceMemo("sender-id/a.wav", 4_200), letter.voiceMemo)
+        }
+    }
+
+    @Test
+    fun `a row without a voice memo has none`() = runTest {
+        val client = HttpClient(MockEngine { respond(row) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertNull(letter.voiceMemo)
+        }
     }
 
     @Test

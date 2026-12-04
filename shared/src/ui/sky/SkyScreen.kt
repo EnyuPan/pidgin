@@ -62,6 +62,7 @@ import ca.uwaterloo.cs346.pidgin.domain.sky.Coordinates
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import ca.uwaterloo.cs346.pidgin.ui.components.DefaultPigeonColor
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
@@ -78,6 +79,9 @@ import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.TileKey
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyMapProjection.Viewport
 import ca.uwaterloo.cs346.pidgin.ui.theme.Midnight
 import ca.uwaterloo.cs346.pidgin.ui.theme.PidginTheme
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceMemoLine
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceTrack
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceUiState
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -108,7 +112,10 @@ fun SkyScreen(
     onDismissPosted: () -> Unit,
     onLocate: () -> Unit,
     loadTile: TileLoader,
-    onTabSelected: (Tab) -> Unit
+    onTabSelected: (Tab) -> Unit,
+    voice: VoiceUiState = VoiceUiState(),
+    onPlayVoice: (EnclosedVoiceMemo) -> Unit = {},
+    onStopVoice: () -> Unit = {}
 ) {
     var camera by remember { mutableStateOf(Camera()) }
     var viewport by remember { mutableStateOf<Viewport?>(null) }
@@ -207,7 +214,16 @@ fun SkyScreen(
         }
         selectedPlaceId?.let { placeId ->
             byPlace[placeId]?.let { letters ->
-                SkyLetterCard(letters = letters, onClose = { selectedPlaceId = null })
+                SkyLetterCard(
+                    letters = letters,
+                    voice = voice,
+                    onPlayVoice = onPlayVoice,
+                    onStopVoice = onStopVoice,
+                    onClose = {
+                        onStopVoice()
+                        selectedPlaceId = null
+                    }
+                )
             }
         }
         selectedFlightId?.let { letterId ->
@@ -801,14 +817,20 @@ private fun FlightCard(letter: Letter, onClose: () -> Unit) {
 }
 
 @Composable
-private fun SkyLetterCard(letters: List<SkyLetter>, onClose: () -> Unit) {
+private fun SkyLetterCard(
+    letters: List<SkyLetter>,
+    voice: VoiceUiState,
+    onPlayVoice: (EnclosedVoiceMemo) -> Unit,
+    onStopVoice: () -> Unit,
+    onClose: () -> Unit
+) {
     val place = letters.first().place
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, PidginTheme.colors.rule)
             .padding(12.dp)
-            .heightIn(max = 220.dp)
+            .heightIn(max = 280.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -837,6 +859,15 @@ private fun SkyLetterCard(letters: List<SkyLetter>, onClose: () -> Unit) {
                 Text(
                     letter.body,
                     style = stationeryLook(letter.stationery, compact = true).textStyle
+                )
+            }
+            letter.voiceMemo?.let { memo ->
+                VoiceMemoLine(
+                    label = "${letter.authorName}'s voice",
+                    durationMillis = memo.durationMillis,
+                    playing = voice.playing == VoiceTrack.Received(memo.path),
+                    onPlay = { onPlayVoice(memo) },
+                    onStop = onStopVoice
                 )
             }
         }

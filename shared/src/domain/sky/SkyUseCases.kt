@@ -4,6 +4,9 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.LetterClock
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemoRepository
 import kotlin.coroutines.cancellation.CancellationException
 
 class SkyUseCases(
@@ -11,13 +14,15 @@ class SkyUseCases(
     private val profiles: ProfileUseCases,
     private val clock: LetterClock,
     private val locations: LocationSource,
-    private val tiles: MapTileRepository
+    private val tiles: MapTileRepository,
+    private val voiceMemos: VoiceMemoRepository
 ) {
     /** Posts [body] publicly over [place], signed by the current profile. */
     suspend fun post(
         body: String,
         place: Place,
-        stationery: Stationery = Stationery.Default
+        stationery: Stationery = Stationery.Default,
+        voiceMemo: VoiceMemo? = null
     ): SkyLetter {
         require(body.isNotBlank()) { "A skywriting needs some words." }
         val trimmed = body.trim()
@@ -25,6 +30,11 @@ class SkyUseCases(
             "Skywritings must be $MAX_BODY_LENGTH characters or fewer."
         }
         val author = checkNotNull(profiles.myProfile()) { "Set up your dovecote first." }
+        // As with letters, the recording goes up first so a skywriting never points at
+        // audio that is not there.
+        val enclosed = voiceMemo?.let {
+            EnclosedVoiceMemo(voiceMemos.upload(author.id, it), it.durationMillis)
+        }
         return sky.post(
             SkyLetter(
                 id = "",
@@ -34,7 +44,8 @@ class SkyUseCases(
                 body = trimmed,
                 place = place,
                 postedAt = clock.now(),
-                stationery = stationery
+                stationery = stationery,
+                voiceMemo = enclosed
             )
         )
     }
@@ -46,9 +57,14 @@ class SkyUseCases(
     suspend fun postFromHere(
         body: String,
         fallback: Place,
-        stationery: Stationery = Stationery.Default
-    ): SkyLetter =
-        post(body, whereAmI()?.let { ApproximatePlaces.near(it) } ?: fallback, stationery)
+        stationery: Stationery = Stationery.Default,
+        voiceMemo: VoiceMemo? = null
+    ): SkyLetter = post(
+        body,
+        whereAmI()?.let { ApproximatePlaces.near(it) } ?: fallback,
+        stationery,
+        voiceMemo
+    )
 
     /** Roughly where the device is, for the map's "Near me". Null when unknown. */
     suspend fun whereAmI(): Coordinates? = try {

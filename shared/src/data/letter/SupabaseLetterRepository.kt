@@ -8,6 +8,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterRepository
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -117,6 +118,12 @@ class SupabaseLetterRepository(
         put("destination_latitude", destination.latitude)
         put("destination_longitude", destination.longitude)
         put("distance_km", distanceKm)
+        // Only sent when there is a memo, so letters without one still work on a database
+        // that has not run docs/sql-add-voice-memos.sql yet.
+        voiceMemo?.let {
+            put("voice_memo_path", it.path)
+            put("voice_memo_millis", it.durationMillis)
+        }
     }.toString()
 
     private fun JsonObject.toLetter(): Letter {
@@ -153,7 +160,10 @@ class SupabaseLetterRepository(
             stationery = Stationery(
                 paper = LetterPaper.fromId(string("paper")),
                 font = LetterFont.fromId(string("font"))
-            )
+            ),
+            voiceMemo = string("voice_memo_path")?.let { path ->
+                EnclosedVoiceMemo(path, string("voice_memo_millis")?.toLongOrNull() ?: 0L)
+            }
         )
     }
 

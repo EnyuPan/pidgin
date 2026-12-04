@@ -7,6 +7,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.LetterUseCases
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,13 +79,21 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
         body: String,
         origin: Place,
         destination: Place,
-        stationery: Stationery = Stationery.Default
+        stationery: Stationery = Stationery.Default,
+        voiceMemo: VoiceMemo? = null
     ) {
         if (mutableState.value.sending) return
         viewModelScope.launch {
             mutableState.update { it.copy(sending = true, message = null, sentLetterId = null) }
             try {
-                val sent = letters.send(recipientHandle, body, origin, destination, stationery)
+                val sent = letters.send(
+                    recipientHandle,
+                    body,
+                    origin,
+                    destination,
+                    stationery,
+                    voiceMemo
+                )
                 mutableState.update { it.copy(sentLetterId = sent.id) }
                 refresh()
             } catch (e: CancellationException) {

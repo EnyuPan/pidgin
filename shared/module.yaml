@@ -5,6 +5,11 @@ product:
 dependencies:
   - $libs.ktor.client.core
   - $libs.ktor.client.okhttp
+  # Koog pulls an older Ktor; keep these two on the app's Ktor version.
+  - $libs.ktor.client.content.negotiation
+  - $libs.ktor.serialization.kotlinx.json
+  - $libs.koog.openrouter.client
+  - $libs.koog.http.client.ktor
   - $libs.kotlinx.serialization.json
   - $libs.kotlinx.coroutines.core
   - $libs.kotlinx.datetime

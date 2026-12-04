@@ -33,6 +33,12 @@ which counts how much of our code is ai generated
 
 ## David
 
+- Used Claude Code to add voice memos (issue #29): recording on Android (AudioRecord) and
+  desktop (Java Sound) as WAV, dictation that turns a memo into a letter draft with Koog
+  (Gemini 2.5 Flash over OpenRouter), enclosing the recording with a letter through
+  Supabase Storage with playback on the reading screen and on skywritings in the Sky, the storage and letters SQL
+  policies, and tests for the WAV encoding, use cases and repository mapping.
+
 - Used Claude Code to turn the Sky into a real street map: Web Mercator map math with
   pinch, double-tap and scroll zoom, Esri Gray Canvas basemap tiles fetched over Ktor and
   tinted to the palette, Find My-style clustering of skywriting pins, a Near me button,

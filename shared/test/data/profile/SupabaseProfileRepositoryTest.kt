@@ -1,6 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.data.profile
 
 import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
+import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -12,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -30,7 +32,7 @@ class SupabaseProfileRepositoryTest {
         val client = HttpClient(
             MockEngine { request ->
                 assertEquals(
-                    "id,handle,display_name,bio,interests",
+                    "id,handle,display_name,bio,interests,home_city",
                     request.url.parameters["select"]
                 )
                 val body = Json.parseToJsonElement((request.body as TextContent).text).jsonObject
@@ -69,6 +71,43 @@ class SupabaseProfileRepositoryTest {
             val profile = SupabaseProfileRepository(client, session).getProfile("user-123")
             assertEquals(Profile("user-123", "pidgin", "Pidgin", "Hello"), profile)
         }
+    }
+
+    @Test
+    fun `home city is parsed and unknown cities are ignored`() = runTest {
+        val client = HttpClient(
+            MockEngine {
+                respond(
+                    """[{"id":"a","handle":"aaa","display_name":"A","home_city":"waterloo"},""" +
+                        """{"id":"b","handle":"bbb","display_name":"B","home_city":"atlantis"}]"""
+                )
+            }
+        )
+        client.use {
+            val found = SupabaseProfileRepository(client, session).searchByHandle("", 8)
+            assertEquals(placeById("waterloo"), found[0].homeCity)
+            assertNull(found[1].homeCity)
+        }
+    }
+
+    @Test
+    fun `home city is sent as its id and cleared with null`() = runTest {
+        val bodies = mutableListOf<String>()
+        val client = HttpClient(
+            MockEngine { request ->
+                bodies += (request.body as TextContent).text
+                respond(profileJson)
+            }
+        )
+        client.use {
+            val repository = SupabaseProfileRepository(client, session)
+            repository.updateProfile(
+                Profile("user-123", "pidgin", "Pidgin", "", homeCity = placeById("tokyo"))
+            )
+            repository.updateProfile(Profile("user-123", "pidgin", "Pidgin"))
+        }
+        assertTrue(""""home_city":"tokyo"""" in bodies[0])
+        assertTrue(""""home_city":null""" in bodies[1])
     }
 
     @Test

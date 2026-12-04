@@ -31,4 +31,11 @@ class ApproximatePlacesTest {
 
         assertEquals("Near Winnipeg", place.name)
     }
+
+    @Test
+    fun `the nearest city is always a city from the list`() {
+        // Kitchener is a few km from Waterloo; Thunder Bay is far from every listed city.
+        assertEquals("waterloo", ApproximatePlaces.nearestCity(Coordinates(43.4516, -80.4925)).id)
+        assertEquals("winnipeg", ApproximatePlaces.nearestCity(Coordinates(48.3809, -89.2477)).id)
+    }
 }

@@ -5,6 +5,7 @@ import ca.uwaterloo.cs346.pidgin.data.SupabaseSession
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRepository
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequest
 import ca.uwaterloo.cs346.pidgin.domain.friend.FriendRequestResponse
+import ca.uwaterloo.cs346.pidgin.domain.letter.placeById
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
@@ -213,19 +214,18 @@ class SupabaseFriendRepository(
         displayName = checkNotNull(string("display_name")),
         bio = string("bio").orEmpty(),
         interests = this["interests"]?.takeUnless { it is kotlinx.serialization.json.JsonNull }
-            ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
+            ?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList(),
+        homeCity = placeById(string("home_city"))
     )
 
     private fun JsonObject.string(key: String) = this[key]?.jsonPrimitive?.contentOrNull
 
     private companion object {
         const val UNIQUE_VIOLATION = "23505"
+        const val PROFILE_COLUMNS = "id,handle,display_name,bio,interests,home_city"
         const val PROFILE_SELECT =
-            "requester:profiles!friendships_requester_id_fkey" +
-                "(id,handle,display_name,bio,interests)," +
-                "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio,interests)"
-        const val REQUEST_SELECT =
-            "id,requester:profiles!friendships_requester_id_fkey(id,handle,display_name,bio)," +
-                "recipient:profiles!friendships_recipient_id_fkey(id,handle,display_name,bio)"
+            "requester:profiles!friendships_requester_id_fkey($PROFILE_COLUMNS)," +
+                "recipient:profiles!friendships_recipient_id_fkey($PROFILE_COLUMNS)"
+        const val REQUEST_SELECT = "id,$PROFILE_SELECT"
     }
 }

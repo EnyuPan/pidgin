@@ -42,6 +42,7 @@ class LetterUseCases(
         origin: Place,
         destination: Place,
         stationery: Stationery = Stationery.Default,
+        landing: Landing = Landing.PigeonSpeed,
         voiceMemo: VoiceMemo? = null
     ): Letter {
         require(body.isNotBlank()) { "A letter needs some words." }
@@ -74,7 +75,7 @@ class LetterUseCases(
                 body = body.trim(),
                 writtenAt = now,
                 sentAt = now,
-                arrivesAt = now + flightTime,
+                arrivesAt = landingTime(now, flightTime, landing),
                 origin = origin,
                 destination = destination,
                 distanceKm = distance,

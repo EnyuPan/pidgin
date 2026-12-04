@@ -250,18 +250,20 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 state = letterState,
                 friends = friendState,
                 senderName = signedInProfile.displayName,
+                senderHome = signedInProfile.homeCity,
                 initialRecipient = sealRecipient,
                 onBack = { screen = HomeScreen.Write },
                 onRefreshFriends = friends::load,
                 onSearchRecipients = letters::searchRecipients,
                 onClearRecipientMatches = letters::clearRecipientMatches,
-                onSend = { recipient, origin, destination ->
+                onSend = { recipient, origin, destination, landing ->
                     letters.send(
                         recipient,
                         writeBody,
                         origin,
                         destination,
                         Stationery(writePaper, writeFont),
+                        landing,
                         voiceState.enclosed
                     )
                 },

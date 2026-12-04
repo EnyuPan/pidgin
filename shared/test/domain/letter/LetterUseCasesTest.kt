@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,6 +91,19 @@ class LetterUseCasesTest {
         assertEquals(now, result.sentAt)
         assertEquals(now + 1.hours, result.arrivesAt)
         assertEquals(0.0, result.distanceKm)
+    }
+
+    @Test
+    fun `send lands the letter at the chosen landing time`() = runTest {
+        val result = useCases.send(
+            "recipient",
+            "Hello",
+            letterPlaces[0],
+            letterPlaces[1],
+            landing = Landing.NextMonth
+        )
+
+        assertEquals(now + 30.days, result.arrivesAt)
     }
 
     @Test

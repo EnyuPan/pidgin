@@ -10,6 +10,10 @@ import ca.uwaterloo.cs346.pidgin.domain.sky.LocationSource
  */
 expect suspend fun approximateDeviceLocation(): Coordinates?
 
+/** Whether this platform has a location service to ask at all. */
+expect val deviceHasLocationService: Boolean
+
 class DeviceLocationSource : LocationSource {
     override suspend fun approximate(): Coordinates? = approximateDeviceLocation()
+    override val canLocate: Boolean get() = deviceHasLocationService
 }

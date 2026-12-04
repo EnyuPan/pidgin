@@ -101,12 +101,20 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     }
     // Pre-addressed when replying to a letter from the reading screen.
     var sealRecipient by rememberSaveable { mutableStateOf("") }
+    // The skywriting being answered, when writing from the Sky. Kept as an id so it
+    // survives rotation; the skywriting itself comes from the Sky's list.
+    var replyToSkyId by rememberSaveable { mutableStateOf<String?>(null) }
+    val replyToSky = replyToSkyId?.let { id -> skyState.letters.firstOrNull { it.id == id } }
+    fun stopWriting() {
+        startWriting("", Stationery.Default)
+        voice.reset()
+        sealRecipient = ""
+        replyToSkyId = null
+    }
     // A skywriting posted while sealing lands you on the Sky to see it up.
     LaunchedEffect(skyState.postedLetterId) {
         if (skyState.postedLetterId != null && screen == HomeScreen.Seal) {
-            startWriting("", Stationery.Default)
-            voice.reset()
-            sealRecipient = ""
+            stopWriting()
             screen = HomeScreen.Sky
         }
     }
@@ -164,7 +172,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     state = letterState,
                     greetingName = signedInProfile.displayName,
                     onWriteLetter = {
-                        voice.reset()
+                        stopWriting()
                         screen = HomeScreen.ChooseTemplate
                     },
                     onRefresh = letters::refresh,
@@ -190,7 +198,15 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 },
                 voice = voiceState,
                 onPlayVoice = voice::playReceived,
-                onStopVoice = voice::stopPlaying
+                onStopVoice = voice::stopPlaying,
+                myProfileId = signedInProfile.id,
+                canWriteLetter = letterState.canWriteLetter,
+                onWriteTo = { skyLetter ->
+                    stopWriting()
+                    sealRecipient = skyLetter.authorHandle
+                    replyToSkyId = skyLetter.id
+                    screen = HomeScreen.Write
+                }
             )
 
             HomeScreen.Dovecote -> DovecoteScreen(
@@ -231,11 +247,11 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 initialBody = writeBody,
                 initialStationery = Stationery(writePaper, writeFont),
                 onClose = {
-                    startWriting("", Stationery.Default)
-                    voice.reset()
-                    sealRecipient = ""
+                    // Back to where the letter was started from.
+                    val from = if (replyToSkyId != null) HomeScreen.Sky else HomeScreen.Desk
+                    stopWriting()
                     letters.clearMessage()
-                    screen = HomeScreen.Desk
+                    screen = from
                 },
                 onChooseTemplate = { screen = HomeScreen.ChooseTemplate },
                 onExport = { body -> shareText("A letter", body) },
@@ -243,7 +259,10 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     startWriting(body, stationery)
                     screen = HomeScreen.Seal
                 },
-                voice = voice
+                voice = voice,
+                replyingTo = replyToSky?.let {
+                    "${it.authorName}'s skywriting over ${it.place.name}"
+                }
             )
 
             HomeScreen.Seal -> SealLetterScreen(
@@ -264,7 +283,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                         destination,
                         Stationery(writePaper, writeFont),
                         landing,
-                        voiceState.enclosed
+                        voiceState.enclosed,
+                        replyToSky
                     )
                 },
                 onSendToSky = { place ->
@@ -276,9 +296,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     )
                 },
                 onDone = {
-                    startWriting("", Stationery.Default)
-                    voice.reset()
-                    sealRecipient = ""
+                    stopWriting()
                     letters.clearSentResult()
                     letters.clearMessage()
                     letters.clearRecipientMatches()
@@ -308,8 +326,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onMarkRead = letters::markRead,
                 onWriteBack = { letter ->
                     selectedLetterId = null
-                    startWriting("", Stationery.Default)
-                    voice.reset()
+                    stopWriting()
                     sealRecipient = letter.senderHandle
                     screen = HomeScreen.Write
                 },

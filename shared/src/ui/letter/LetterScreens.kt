@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.uwaterloo.cs346.pidgin.ShareResult
 import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
+import ca.uwaterloo.cs346.pidgin.domain.letter.SkywritingQuote
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
 import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
@@ -428,6 +430,10 @@ fun LetterDetailScreen(
                 )
             )
         }
+        // Written from the Sky: show which of the reader's skywritings it answers.
+        letter.inReplyTo?.let { quote ->
+            SkywritingQuoteLine(quote)
+        }
         // A voice memo came in the envelope: their voice, before (or after) their words.
         letter.voiceMemo?.let { memo ->
             VoiceMemoLine(
@@ -501,6 +507,33 @@ fun LetterDetailScreen(
     }
 }
 
+/** "In reply to your skywriting over Toronto", with the skywriting quoted beneath. */
+@Composable
+private fun SkywritingQuoteLine(quote: SkywritingQuote) {
+    val colors = PidginTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, colors.rule)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            "In reply to your skywriting over ${quote.placeName}",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.seal
+        )
+        Text(
+            "“${quote.body}”",
+            style = MaterialTheme.typography.bodyMedium,
+            fontStyle = FontStyle.Italic,
+            color = colors.ink2,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 /**
  * Writing (docs/wire-vellum.png, screen 3): the paper is the whole screen. The date stamps
  * itself at the top; tools sit above, out of the way. Addressing happens at sealing time.
@@ -513,7 +546,9 @@ fun WriteLetterScreen(
     onSeal: (String, Stationery) -> Unit,
     voice: VoiceViewModel,
     initialBody: String = "",
-    initialStationery: Stationery = Stationery.Default
+    initialStationery: Stationery = Stationery.Default,
+    /** "Anjali's skywriting over Kochi" when writing back from the Sky. */
+    replyingTo: String? = null
 ) {
     var body by rememberSaveable { mutableStateOf(initialBody) }
     // Kept as two enums so they survive rotation (rememberSaveable can store enums).
@@ -584,6 +619,14 @@ fun WriteLetterScreen(
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.ink,
                 textAlign = TextAlign.Center
+            )
+        }
+        replyingTo?.let {
+            Text(
+                "In reply to $it",
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = colors.ink2
             )
         }
         if (choosingStationery) {

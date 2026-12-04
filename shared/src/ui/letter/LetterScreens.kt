@@ -50,7 +50,6 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterTemplate
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.letter.flightProgress
-import ca.uwaterloo.cs346.pidgin.domain.letter.pigeonFlightTime
 import ca.uwaterloo.cs346.pidgin.ui.components.FlightProgressBar
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
@@ -137,20 +136,6 @@ fun LetterDeskScreen(
                     Text(it, color = colors.sealInk)
                 }
             }
-            // One slot width per side, shared by every journey, so the lines line up.
-            val textMeasurer = rememberTextMeasurer()
-            val metaStyle = PidginTheme.meta
-            val density = LocalDensity.current
-            val journeys = state.inFlight + state.waitingToLand
-
-            fun slot(labels: List<String>): Dp = with(density) {
-                val widest = labels.maxOfOrNull {
-                    textMeasurer.measure(it, metaStyle, maxLines = 1).size.width
-                } ?: 0
-                widest.toDp().coerceAtMost(MAX_CITY_SLOT)
-            }
-            val originSlot = slot(journeys.map { it.origin.name })
-            val destinationSlot = slot(journeys.map { it.destination.name })
             LetterSection(
                 title = "In flight",
                 trailing = DeskFormats.remainingPigeons(state.remainingPigeons),
@@ -162,20 +147,20 @@ fun LetterDeskScreen(
                 }
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.l)) {
-                    state.inFlight.forEach { JourneyLine(it, now, originSlot, destinationSlot) }
-                }
-            }
-            if (state.waitingToLand.isNotEmpty()) {
-                LetterSection(
-                    title = "Waiting to land",
-                    isEmpty = false,
-                    emptyText = ""
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.l)) {
-                        state.waitingToLand.forEach {
-                            JourneyLine(it, now, originSlot, destinationSlot, pigeonHome = true)
-                        }
+                    val textMeasurer = rememberTextMeasurer()
+                    val metaStyle = PidginTheme.meta
+                    val density = LocalDensity.current
+
+                    // One slot width per side, shared by every journey, so the lines line up.
+                    fun slot(labels: List<String>): Dp = with(density) {
+                        val widest = labels.maxOfOrNull {
+                            textMeasurer.measure(it, metaStyle, maxLines = 1).size.width
+                        } ?: 0
+                        widest.toDp().coerceAtMost(MAX_CITY_SLOT)
                     }
+                    val originSlot = slot(state.inFlight.map { it.origin.name })
+                    val destinationSlot = slot(state.inFlight.map { it.destination.name })
+                    state.inFlight.forEach { JourneyLine(it, now, originSlot, destinationSlot) }
                 }
             }
             LetterSection(
@@ -199,22 +184,13 @@ private val MAX_CITY_SLOT = 120.dp
 
 /** One journey: origin and destination on a line, with the pigeon at the progress point. */
 @Composable
-private fun JourneyLine(
-    letter: Letter,
-    now: Instant,
-    originSlot: Dp,
-    destinationSlot: Dp,
-    pigeonHome: Boolean = false
-) {
+private fun JourneyLine(letter: Letter, now: Instant, originSlot: Dp, destinationSlot: Dp) {
     val colors = PidginTheme.colors
     val lands = LetterTimeFormats.lands(now, letter.arrivesAt)
-    // Progress follows the pigeon's flight, not the (possibly much later) landing date.
-    val flightEnd = letter.sentAt + pigeonFlightTime(letter.origin, letter.destination)
-    val progress = flightProgress(letter.sentAt, flightEnd, now).toFloat()
+    val progress = flightProgress(letter.sentAt, letter.arrivesAt, now).toFloat()
     val landsText = lands.replaceFirstChar { it.lowercase() }
-    val home = if (pigeonHome) "pigeon is home, " else ""
     val description = "Letter to ${letter.recipientName}, " +
-        "${letter.origin.name} to ${letter.destination.name}, $home$landsText"
+        "${letter.origin.name} to ${letter.destination.name}, $landsText"
     Column(
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = description
@@ -236,9 +212,7 @@ private fun JourneyLine(
                     .weight(1f)
                     .height(28.dp)
                     .padding(horizontal = PidginTheme.spacing.s),
-                pigeonSize = 18.dp,
-                // The pigeon is home, so there's no pigeon on the route.
-                showPigeon = !pigeonHome
+                pigeonSize = 18.dp
             )
             Text(
                 letter.destination.name,
@@ -258,11 +232,7 @@ private fun JourneyLine(
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(PidginTheme.spacing.s))
-            Text(
-                if (pigeonHome) "Pigeon home. $lands" else lands,
-                style = PidginTheme.meta,
-                maxLines = 1
-            )
+            Text(lands, style = PidginTheme.meta, maxLines = 1)
         }
     }
 }

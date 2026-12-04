@@ -18,6 +18,9 @@ which counts how much of our code is ai generated
 - Used Claude Code to add hints on the seal screen when you or the recipient have no home
   city.
 
+- Used Claude Code to tie a pigeon's return to the letter's arrival time again, removing the
+  "Waiting to land" split.
+
 - Used ai to help setup kotlin toolchain. I needed assistance making sure that the cmd line
   init tools did not overwrite our readme and I used it to give me the commands to run
 

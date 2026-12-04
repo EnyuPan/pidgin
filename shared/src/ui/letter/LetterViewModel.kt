@@ -7,7 +7,6 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterUseCases
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
-import ca.uwaterloo.cs346.pidgin.domain.letter.pigeonFlying
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -22,10 +21,7 @@ data class LetterUiState(
     val refreshing: Boolean = false,
     val sending: Boolean = false,
     val markingReadIds: Set<String> = emptySet(),
-    // Sent letters whose pigeon is still in the air.
     val inFlight: List<Letter> = emptyList(),
-    // Sent letters whose pigeon is back home but that haven't landed yet.
-    val waitingToLand: List<Letter> = emptyList(),
     val received: List<Letter> = emptyList(),
     val message: String? = null,
     val readMessage: String? = null,
@@ -56,13 +52,9 @@ class LetterViewModel(private val letters: LetterUseCases) : ViewModel() {
             try {
                 val sent = letters.sent()
                 val received = letters.received()
-                val now = letters.now()
                 mutableState.update {
                     it.copy(
-                        inFlight = sent.filter { letter -> letter.pigeonFlying(now) },
-                        waitingToLand = sent.filter { letter ->
-                            !letter.pigeonFlying(now) && letter.arrivesAt > now
-                        },
+                        inFlight = sent.filter { letter -> letter.arrivesAt > letters.now() },
                         received = received,
                         loading = false
                     )

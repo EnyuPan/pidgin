@@ -132,12 +132,7 @@ fun Pigeon(
  * A horizontal progress bar representing a pigeon in flight from origin to destination.
  */
 @Composable
-fun FlightProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier,
-    pigeonSize: Dp = 18.dp,
-    showPigeon: Boolean = true
-) {
+fun FlightProgressBar(progress: Float, modifier: Modifier = Modifier, pigeonSize: Dp = 18.dp) {
     val colors = PidginTheme.colors
     val density = LocalDensity.current
     Canvas(modifier) {
@@ -175,14 +170,12 @@ fun FlightProgressBar(
         )
 
         // Moving pigeon along the line facing forward (0 degrees)
-        if (showPigeon) {
-            drawPigeon(
-                center = Offset(pigeonX, centerY),
-                angleDegrees = 0f,
-                color = DefaultPigeonColor,
-                paperColor = colors.paper,
-                size = pigeonSizePx
-            )
-        }
+        drawPigeon(
+            center = Offset(pigeonX, centerY),
+            angleDegrees = 0f,
+            color = DefaultPigeonColor,
+            paperColor = colors.paper,
+            size = pigeonSizePx
+        )
     }
 }

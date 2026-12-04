@@ -190,42 +190,4 @@ class LetterUseCasesTest {
         val result = clockUseCases.send("recipient", "Letter 4", letterPlaces[0], letterPlaces[0])
         assertEquals("Letter 4", result.body)
     }
-
-    @Test
-    fun `a letter held to land later frees its pigeon once the flight is over`() = runTest {
-        var currentTime = now
-        val lettersList = mutableListOf<Letter>()
-        val clockUseCases = LetterUseCases(
-            letters = object : LetterRepository {
-                override suspend fun send(letter: Letter) =
-                    letter.copy(id = "letter-${lettersList.size}").also { lettersList.add(it) }
-                override suspend fun sentBy(profileId: String) =
-                    lettersList.filter { it.senderId == profileId }
-                override suspend fun receivedBy(profileId: String, now: Instant) =
-                    emptyList<Letter>()
-                override suspend fun markRead(
-                    letterId: String,
-                    profileId: String,
-                    readAt: Instant
-                ) {}
-            },
-            profiles = profiles,
-            clock = LetterClock { currentTime }
-        )
-        repeat(3) {
-            clockUseCases.send(
-                "recipient",
-                "Held letter $it",
-                letterPlaces[0],
-                letterPlaces[0],
-                landing = Landing.NextYear
-            )
-        }
-
-        // The letters won't land for a year, but the 1 hour flights are over.
-        currentTime = now + 2.hours
-
-        val result = clockUseCases.send("recipient", "Letter 4", letterPlaces[0], letterPlaces[0])
-        assertEquals("Letter 4", result.body)
-    }
 }

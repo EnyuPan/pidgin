@@ -21,10 +21,3 @@ enum class Landing(val label: String, val wait: Duration?) {
  */
 fun landingTime(now: Instant, flight: Duration, landing: Landing): Instant =
     now + maxOf(flight, landing.wait ?: Duration.ZERO)
-
-/**
- * Whether the pigeon carrying this letter is still in the air at [now]. A pigeon is only
- * busy for the flight itself: a letter held back to land later doesn't keep it away.
- */
-fun Letter.pigeonFlying(now: Instant): Boolean =
-    now < sentAt + pigeonFlightTime(origin, destination)

@@ -37,6 +37,7 @@ import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileSetupScreen
 import ca.uwaterloo.cs346.pidgin.ui.profile.ProfileViewModel
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyScreen
 import ca.uwaterloo.cs346.pidgin.ui.sky.SkyViewModel
+import ca.uwaterloo.cs346.pidgin.ui.voice.VoiceViewModel
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import org.koin.compose.viewmodel.koinViewModel
@@ -75,6 +76,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     val friendState by friends.state.collectAsStateWithLifecycle()
     val sky: SkyViewModel = koinViewModel(key = "sky:${signedInProfile.id}")
     val skyState by sky.state.collectAsStateWithLifecycle()
+    val voice: VoiceViewModel = koinViewModel(key = "voice:${signedInProfile.id}")
+    val voiceState by voice.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(signedInProfile.id, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -102,6 +105,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
     LaunchedEffect(skyState.postedLetterId) {
         if (skyState.postedLetterId != null && screen == HomeScreen.Seal) {
             startWriting("", Stationery.Default)
+            voice.reset()
             sealRecipient = ""
             screen = HomeScreen.Sky
         }
@@ -159,7 +163,10 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 LetterDeskScreen(
                     state = letterState,
                     greetingName = signedInProfile.displayName,
-                    onWriteLetter = { screen = HomeScreen.ChooseTemplate },
+                    onWriteLetter = {
+                        voice.reset()
+                        screen = HomeScreen.ChooseTemplate
+                    },
                     onRefresh = letters::refresh,
                     onOpenLetter = { letter ->
                         selectedLetterId = letter.id
@@ -177,7 +184,13 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onDismissPosted = sky::clearPostedResult,
                 onLocate = sky::locate,
                 loadTile = { style, layer, key -> sky.tile(style, layer, key.zoom, key.x, key.y) },
-                onTabSelected = openTab
+                onTabSelected = { tab ->
+                    voice.stopPlaying()
+                    openTab(tab)
+                },
+                voice = voiceState,
+                onPlayVoice = voice::playReceived,
+                onStopVoice = voice::stopPlaying
             )
 
             HomeScreen.Dovecote -> DovecoteScreen(
@@ -219,6 +232,7 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 initialStationery = Stationery(writePaper, writeFont),
                 onClose = {
                     startWriting("", Stationery.Default)
+                    voice.reset()
                     sealRecipient = ""
                     letters.clearMessage()
                     screen = HomeScreen.Desk
@@ -228,7 +242,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onSeal = { body, stationery ->
                     startWriting(body, stationery)
                     screen = HomeScreen.Seal
-                }
+                },
+                voice = voice
             )
 
             HomeScreen.Seal -> SealLetterScreen(
@@ -246,18 +261,21 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                         writeBody,
                         origin,
                         destination,
-                        Stationery(writePaper, writeFont)
+                        Stationery(writePaper, writeFont),
+                        voiceState.enclosed
                     )
                 },
                 onSendToSky = { place ->
                     sky.postFromHere(
                         writeBody,
                         fallback = place,
-                        stationery = Stationery(writePaper, writeFont)
+                        stationery = Stationery(writePaper, writeFont),
+                        voiceMemo = voiceState.enclosed
                     )
                 },
                 onDone = {
                     startWriting("", Stationery.Default)
+                    voice.reset()
                     sealRecipient = ""
                     letters.clearSentResult()
                     letters.clearMessage()
@@ -265,7 +283,8 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                     screen = HomeScreen.Desk
                 },
                 sendingToSky = skyState.posting,
-                skyMessage = skyState.message
+                skyMessage = skyState.message,
+                enclosedVoiceMillis = voiceState.enclosed?.durationMillis
             )
 
             HomeScreen.AddFriend -> AddFriendScreen(
@@ -280,12 +299,15 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                 onBack = {
                     selectedLetterId = null
                     letters.clearMessage()
+                    voice.stopPlaying()
+                    voice.clearMessage()
                     screen = HomeScreen.Desk
                 },
                 onMarkRead = letters::markRead,
                 onWriteBack = { letter ->
                     selectedLetterId = null
                     startWriting("", Stationery.Default)
+                    voice.reset()
                     sealRecipient = letter.senderHandle
                     screen = HomeScreen.Write
                 },
@@ -294,7 +316,10 @@ fun PidginHome(email: String, profile: ProfileViewModel, onSignOut: () -> Unit) 
                         LetterShareFormats.shareTitle(letter),
                         LetterShareFormats.shareText(letter, TimeZone.currentSystemDefault())
                     )
-                }
+                },
+                voice = voiceState,
+                onPlayVoice = voice::playReceived,
+                onStopVoice = voice::stopPlaying
             )
         }
     }

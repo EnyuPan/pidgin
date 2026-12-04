@@ -1,5 +1,6 @@
 package ca.uwaterloo.cs346.pidgin.domain.letter
 
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import kotlin.time.Instant
 
 data class Place(
@@ -26,7 +27,9 @@ data class Letter(
     val destination: Place,
     val distanceKm: Double,
     val readAt: Instant? = null,
-    val stationery: Stationery = Stationery.Default
+    val stationery: Stationery = Stationery.Default,
+    /** A recording of the sender's voice tucked in with the letter, if they made one. */
+    val voiceMemo: EnclosedVoiceMemo? = null
 ) {
     val isUnread: Boolean
         get() = readAt == null

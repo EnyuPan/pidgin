@@ -9,6 +9,7 @@ import ca.uwaterloo.cs346.pidgin.domain.sky.MapLayer
 import ca.uwaterloo.cs346.pidgin.domain.sky.MapStyle
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyUseCases
+import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -64,8 +65,12 @@ class SkyViewModel(private val sky: SkyUseCases) : ViewModel() {
         launchPost { sky.post(body, place, stationery) }
 
     /** Posts over roughly where the device is, or over [fallback] when that is unknown. */
-    fun postFromHere(body: String, fallback: Place, stationery: Stationery = Stationery.Default) =
-        launchPost { sky.postFromHere(body, fallback, stationery) }
+    fun postFromHere(
+        body: String,
+        fallback: Place,
+        stationery: Stationery = Stationery.Default,
+        voiceMemo: VoiceMemo? = null
+    ) = launchPost { sky.postFromHere(body, fallback, stationery, voiceMemo) }
 
     /** Finds roughly where the device is, for the map's "Near me". */
     fun locate() {

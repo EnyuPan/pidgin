@@ -14,3 +14,6 @@ __pycache__/
 # JVM crash reports
 hs_err_pid*.log
 replay_pid*.log
+
+# OpenRouter key for voice dictation (docs/voice-memos.md). Never commit it.
+shared/composeResources/files/openrouter.key

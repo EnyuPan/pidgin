@@ -17,12 +17,13 @@ import org.koin.dsl.onClose
 
 private val TILES = named("tiles")
 
-// Uses the HttpClient and SupabaseSession from authModule and the LetterClock from letterModule.
+// Uses the HttpClient and SupabaseSession from authModule, the LetterClock from letterModule
+// and the VoiceMemoRepository from voiceModule.
 val skyModule = module {
     single<HttpClient>(TILES) { tileHttpClient() } onClose { it?.close() }
     single<SkyRepository> { SupabaseSkyRepository(get(), get()) }
     single<MapTileRepository> { EsriTileRepository(get(TILES)) }
     single<LocationSource> { DeviceLocationSource() }
-    factory { SkyUseCases(get(), get(), get(), get(), get()) }
+    factory { SkyUseCases(get(), get(), get(), get(), get(), get()) }
     viewModel { SkyViewModel(get()) }
 }

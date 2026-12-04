@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Approximate only: skywritings are pinned to a ~10 km grid, never an exact spot. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Voice memos: dictating a letter, or enclosing a recording with it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
             android:allowBackup="true"

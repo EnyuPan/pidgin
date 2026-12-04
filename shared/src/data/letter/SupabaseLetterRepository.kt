@@ -7,6 +7,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterRepository
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.SkywritingQuote
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import io.ktor.client.HttpClient
@@ -124,6 +125,9 @@ class SupabaseLetterRepository(
             put("voice_memo_path", it.path)
             put("voice_memo_millis", it.durationMillis)
         }
+        // Only the link is stored. The quote is read back from the skywriting itself, so a
+        // sender can't put words in the recipient's mouth.
+        inReplyTo?.let { put("reply_to_sky_letter_id", it.skyLetterId) }
     }.toString()
 
     private fun JsonObject.toLetter(): Letter {
@@ -163,6 +167,13 @@ class SupabaseLetterRepository(
             ),
             voiceMemo = string("voice_memo_path")?.let { path ->
                 EnclosedVoiceMemo(path, string("voice_memo_millis")?.toLongOrNull() ?: 0L)
+            },
+            inReplyTo = (this["reply_to"] as? JsonObject)?.let { sky ->
+                SkywritingQuote(
+                    skyLetterId = checkNotNull(sky.string("id")),
+                    body = checkNotNull(sky.string("body")),
+                    placeName = checkNotNull(sky.string("place_name"))
+                )
             }
         )
     }
@@ -174,6 +185,8 @@ class SupabaseLetterRepository(
     private companion object {
         const val LETTER_SELECT =
             "*,sender:profiles!letters_sender_id_fkey(handle,display_name)," +
-                "recipient:profiles!letters_recipient_id_fkey(handle,display_name)"
+                "recipient:profiles!letters_recipient_id_fkey(handle,display_name)," +
+                // The skywriting a letter answers (docs/sql-add-skywriting-replies.sql).
+                "reply_to:sky_letters!letters_reply_to_sky_letter_id_fkey(id,body,place_name)"
     }
 }

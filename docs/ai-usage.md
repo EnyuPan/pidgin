@@ -50,6 +50,12 @@ which counts how much of our code is ai generated
   Supabase Storage with playback on the reading screen and on skywritings in the Sky, the storage and letters SQL
   policies, and tests for the WAV encoding, use cases and repository mapping.
 
+- Used Claude Code to let people reply to a skywriting with a letter (issue #42): a
+  "Write to ..." button on each skywriting in the Sky, the letter linking to the
+  skywriting it answers (`reply_to_sky_letter_id`, with an insert policy that only allows
+  replying to the recipient's own skywriting), the quote shown when the letter lands, and
+  use case and repository tests.
+
 - Used Claude Code to turn the Sky into a real street map: Web Mercator map math with
   pinch, double-tap and scroll zoom, Esri Gray Canvas basemap tiles fetched over Ktor and
   tinted to the palette, Find My-style clustering of skywriting pins, a Near me button,

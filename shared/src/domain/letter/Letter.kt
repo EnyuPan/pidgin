@@ -29,11 +29,19 @@ data class Letter(
     val readAt: Instant? = null,
     val stationery: Stationery = Stationery.Default,
     /** A recording of the sender's voice tucked in with the letter, if they made one. */
-    val voiceMemo: EnclosedVoiceMemo? = null
+    val voiceMemo: EnclosedVoiceMemo? = null,
+    /** The recipient's skywriting this letter answers, if it was written from the Sky. */
+    val inReplyTo: SkywritingQuote? = null
 ) {
     val isUnread: Boolean
         get() = readAt == null
 }
+
+/**
+ * The skywriting a letter replies to, as its recipient sees it quoted on arrival:
+ * "In reply to your skywriting over Toronto".
+ */
+data class SkywritingQuote(val skyLetterId: String, val body: String, val placeName: String)
 
 interface LetterRepository {
     suspend fun send(letter: Letter): Letter

@@ -66,6 +66,7 @@ import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import ca.uwaterloo.cs346.pidgin.ui.components.DefaultPigeonColor
 import ca.uwaterloo.cs346.pidgin.ui.components.PaperScreen
 import ca.uwaterloo.cs346.pidgin.ui.components.PidginBottomBar
+import ca.uwaterloo.cs346.pidgin.ui.components.PidginButton
 import ca.uwaterloo.cs346.pidgin.ui.components.Rule
 import ca.uwaterloo.cs346.pidgin.ui.components.StationerySheet
 import ca.uwaterloo.cs346.pidgin.ui.components.Tab
@@ -115,7 +116,10 @@ fun SkyScreen(
     onTabSelected: (Tab) -> Unit,
     voice: VoiceUiState = VoiceUiState(),
     onPlayVoice: (EnclosedVoiceMemo) -> Unit = {},
-    onStopVoice: () -> Unit = {}
+    onStopVoice: () -> Unit = {},
+    myProfileId: String? = null,
+    canWriteLetter: Boolean = true,
+    onWriteTo: (SkyLetter) -> Unit = {}
 ) {
     var camera by remember { mutableStateOf(Camera()) }
     var viewport by remember { mutableStateOf<Viewport?>(null) }
@@ -216,6 +220,12 @@ fun SkyScreen(
             byPlace[placeId]?.let { letters ->
                 SkyLetterCard(
                     letters = letters,
+                    myProfileId = myProfileId,
+                    canWriteLetter = canWriteLetter,
+                    onWriteTo = {
+                        onStopVoice()
+                        onWriteTo(it)
+                    },
                     voice = voice,
                     onPlayVoice = onPlayVoice,
                     onStopVoice = onStopVoice,
@@ -819,6 +829,9 @@ private fun FlightCard(letter: Letter, onClose: () -> Unit) {
 @Composable
 private fun SkyLetterCard(
     letters: List<SkyLetter>,
+    myProfileId: String?,
+    canWriteLetter: Boolean,
+    onWriteTo: (SkyLetter) -> Unit,
     voice: VoiceUiState,
     onPlayVoice: (EnclosedVoiceMemo) -> Unit,
     onStopVoice: () -> Unit,
@@ -870,6 +883,22 @@ private fun SkyLetterCard(
                     onStop = onStopVoice
                 )
             }
+            // The Sky is for finding people; a slow letter is how you reach them.
+            if (letter.authorId != myProfileId) {
+                PidginButton(
+                    "Write to ${letter.authorName}",
+                    onClick = { onWriteTo(letter) },
+                    enabled = canWriteLetter,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        if (!canWriteLetter) {
+            Text(
+                "All your pigeons are out. Write back when one returns.",
+                style = MaterialTheme.typography.bodySmall,
+                color = PidginTheme.colors.ink2
+            )
         }
     }
 }

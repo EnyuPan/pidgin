@@ -5,6 +5,7 @@ import ca.uwaterloo.cs346.pidgin.domain.auth.AuthUser
 import ca.uwaterloo.cs346.pidgin.domain.profile.Profile
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileRepository
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
+import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
 import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemoRepository
@@ -152,6 +153,60 @@ class LetterUseCasesTest {
             useCases.send("recipient", "Listen", letterPlaces[0], letterPlaces[1], voiceMemo = memo)
         }
         assertTrue(savedLetters.isEmpty())
+    }
+
+    private fun skywritingBy(author: Profile) = SkyLetter(
+        id = "sky-1",
+        authorId = author.id,
+        authorName = author.displayName,
+        authorHandle = author.handle,
+        body = "The first snow came today.",
+        place = letterPlaces[1],
+        postedAt = now
+    )
+
+    @Test
+    fun `a letter to a skywriting's author quotes that skywriting`() = runTest {
+        useCases.send(
+            "recipient",
+            "I saw it too",
+            letterPlaces[0],
+            letterPlaces[1],
+            inReplyTo = skywritingBy(recipient)
+        )
+
+        assertEquals(
+            SkywritingQuote("sky-1", "The first snow came today.", "Toronto"),
+            savedLetters.single().inReplyTo
+        )
+    }
+
+    @Test
+    fun `a letter readdressed to someone else is not a reply`() = runTest {
+        val someoneElse = Profile("someone-else-id", "someone", "Someone")
+
+        useCases.send(
+            "recipient",
+            "Hello",
+            letterPlaces[0],
+            letterPlaces[1],
+            inReplyTo = skywritingBy(someoneElse)
+        )
+
+        assertNull(savedLetters.single().inReplyTo)
+    }
+
+    @Test
+    fun `a letter to yourself does not reply to your own skywriting`() = runTest {
+        useCases.send(
+            "sender",
+            "Note to self",
+            letterPlaces[0],
+            letterPlaces[0],
+            inReplyTo = skywritingBy(sender)
+        )
+
+        assertNull(savedLetters.single().inReplyTo)
     }
 
     @Test

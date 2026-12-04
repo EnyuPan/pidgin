@@ -5,6 +5,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.Letter
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterFont
 import ca.uwaterloo.cs346.pidgin.domain.letter.LetterPaper
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
+import ca.uwaterloo.cs346.pidgin.domain.letter.SkywritingQuote
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import io.ktor.client.HttpClient
@@ -189,6 +190,78 @@ class SupabaseLetterRepositoryTest {
         assertTrue(sentBody.contains("\"font\":\"handwritten\""))
         // No memo, no memo columns: works before docs/sql-add-voice-memos.sql has run.
         assertFalse(sentBody.contains("voice_memo"))
+    }
+
+    @Test
+    fun `send writes only the id of the skywriting it answers`() = runTest {
+        var sentBody = ""
+        val client = HttpClient(
+            MockEngine { request ->
+                sentBody = assertIs<TextContent>(request.body).text
+                respond(row)
+            }
+        )
+
+        client.use {
+            SupabaseLetterRepository(client, session).send(
+                Letter(
+                    id = "",
+                    senderId = "sender-id",
+                    senderName = "Sender",
+                    senderHandle = "sender",
+                    recipientId = "recipient-id",
+                    recipientName = "Recipient",
+                    recipientHandle = "recipient",
+                    body = "A letter",
+                    writtenAt = Instant.parse("2026-10-22T12:00:00Z"),
+                    sentAt = Instant.parse("2026-10-22T12:00:00Z"),
+                    arrivesAt = Instant.parse("2026-10-22T13:00:00Z"),
+                    origin = Place("waterloo", "Waterloo", "Canada", 43.4643, -80.5204),
+                    destination = Place("toronto", "Toronto", "Canada", 43.6532, -79.3832),
+                    distanceKm = 94.2,
+                    inReplyTo = SkywritingQuote("sky-1", "Snow today", "Toronto")
+                )
+            )
+        }
+
+        assertTrue(sentBody.contains("\"reply_to_sky_letter_id\":\"sky-1\""))
+        // The quote comes back from the skywriting itself, never from the sender.
+        assertFalse(sentBody.contains("Snow today"))
+    }
+
+    @Test
+    fun `a row answering a skywriting maps to its quote`() = runTest {
+        val replyRow = row.replace(
+            "\"distance_km\":94.2,",
+            "\"distance_km\":94.2,\"reply_to\":" +
+                "{\"id\":\"sky-1\",\"body\":\"Snow today\",\"place_name\":\"Toronto\"},"
+        )
+        val client = HttpClient(MockEngine { respond(replyRow) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertEquals(SkywritingQuote("sky-1", "Snow today", "Toronto"), letter.inReplyTo)
+        }
+    }
+
+    @Test
+    fun `a row whose skywriting is gone or absent quotes nothing`() = runTest {
+        val goneRow = row.replace(
+            "\"distance_km\":94.2,",
+            "\"distance_km\":94.2,\"reply_to\":null,"
+        )
+        val client = HttpClient(MockEngine { respond(goneRow) })
+
+        client.use {
+            val letter = SupabaseLetterRepository(client, session)
+                .receivedBy("recipient-id", Instant.parse("2026-10-22T14:00:00Z"))
+                .single()
+
+            assertNull(letter.inReplyTo)
+        }
     }
 
     @Test

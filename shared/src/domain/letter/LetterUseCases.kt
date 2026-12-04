@@ -1,6 +1,7 @@
 package ca.uwaterloo.cs346.pidgin.domain.letter
 
 import ca.uwaterloo.cs346.pidgin.domain.profile.ProfileUseCases
+import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemo
 import ca.uwaterloo.cs346.pidgin.domain.voice.VoiceMemoRepository
@@ -43,13 +44,19 @@ class LetterUseCases(
         destination: Place,
         stationery: Stationery = Stationery.Default,
         landing: Landing = Landing.PigeonSpeed,
-        voiceMemo: VoiceMemo? = null
+        voiceMemo: VoiceMemo? = null,
+        inReplyTo: SkyLetter? = null
     ): Letter {
         require(body.isNotBlank()) { "A letter needs some words." }
         val sender = checkNotNull(profiles.myProfile()) { "Set up your dovecote first." }
         val recipient = checkNotNull(profiles.findByHandle(recipientHandle)) {
             "No Pidgin user has that username."
         }
+        // A letter only answers a skywriting when it goes to that skywriting's author:
+        // if the writer chose someone else at sealing time, it is an ordinary letter.
+        val quote = inReplyTo
+            ?.takeIf { it.authorId == recipient.id && it.authorId != sender.id }
+            ?.let { SkywritingQuote(it.id, it.body, it.place.name) }
 
         val inFlightCount = sent().count { it.arrivesAt > clock.now() }
         check(inFlightCount < maxInFlight) {
@@ -80,7 +87,8 @@ class LetterUseCases(
                 destination = destination,
                 distanceKm = distance,
                 stationery = stationery,
-                voiceMemo = enclosed
+                voiceMemo = enclosed,
+                inReplyTo = quote
             )
         )
     }

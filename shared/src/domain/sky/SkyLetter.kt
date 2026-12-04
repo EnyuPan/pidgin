@@ -2,6 +2,7 @@ package ca.uwaterloo.cs346.pidgin.domain.sky
 
 import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import kotlin.time.Instant
 
 /**
@@ -16,7 +17,9 @@ data class SkyLetter(
     val body: String,
     val place: Place,
     val postedAt: Instant,
-    val stationery: Stationery = Stationery.Default
+    val stationery: Stationery = Stationery.Default,
+    /** The author's voice, for anyone reading the sky to hear. */
+    val voiceMemo: EnclosedVoiceMemo? = null
 )
 
 interface SkyRepository {

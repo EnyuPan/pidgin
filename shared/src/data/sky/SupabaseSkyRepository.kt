@@ -8,6 +8,7 @@ import ca.uwaterloo.cs346.pidgin.domain.letter.Place
 import ca.uwaterloo.cs346.pidgin.domain.letter.Stationery
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyLetter
 import ca.uwaterloo.cs346.pidgin.domain.sky.SkyRepository
+import ca.uwaterloo.cs346.pidgin.domain.voice.EnclosedVoiceMemo
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
@@ -82,6 +83,11 @@ class SupabaseSkyRepository(private val client: HttpClient, private val session:
         put("place_longitude", place.longitude)
         put("paper", stationery.paper.id)
         put("font", stationery.font.id)
+        // Only sent with a memo, so plain skywritings work before the voice memo SQL has run.
+        voiceMemo?.let {
+            put("voice_memo_path", it.path)
+            put("voice_memo_millis", it.durationMillis)
+        }
     }.toString()
 
     private fun JsonObject.toSkyLetter(): SkyLetter {
@@ -103,7 +109,10 @@ class SupabaseSkyRepository(private val client: HttpClient, private val session:
             stationery = Stationery(
                 paper = LetterPaper.fromId(string("paper")),
                 font = LetterFont.fromId(string("font"))
-            )
+            ),
+            voiceMemo = string("voice_memo_path")?.let { path ->
+                EnclosedVoiceMemo(path, string("voice_memo_millis")?.toLongOrNull() ?: 0L)
+            }
         )
     }
 

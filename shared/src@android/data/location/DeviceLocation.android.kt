@@ -82,3 +82,5 @@ private fun lastKnownLocation(manager: LocationManager): Location? = manager
     .maxByOrNull { it.time }
 
 private const val LOCATION_TIMEOUT_MILLIS = 6_000L
+
+actual val deviceHasLocationService: Boolean = true

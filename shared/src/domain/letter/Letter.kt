@@ -42,6 +42,9 @@ interface LetterRepository {
     suspend fun markRead(letterId: String, profileId: String, readAt: Instant)
 }
 
+/** The built-in place with this id, or null when [id] is null or unknown. */
+fun placeById(id: String?): Place? = letterPlaces.firstOrNull { it.id == id }
+
 val letterPlaces = listOf(
     Place("waterloo", "Waterloo", "Canada", 43.4643, -80.5204),
     Place("toronto", "Toronto", "Canada", 43.6532, -79.3832),

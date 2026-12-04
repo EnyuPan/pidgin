@@ -10,6 +10,9 @@ data class Coordinates(val latitude: Double, val longitude: Double)
 /** Where the device roughly is, or null when it cannot or may not say. */
 fun interface LocationSource {
     suspend fun approximate(): Coordinates?
+
+    /** False where the platform has no location service at all, so the UI can skip asking. */
+    val canLocate: Boolean get() = true
 }
 
 /**
@@ -35,6 +38,10 @@ object ApproximatePlaces {
             longitude = longitude
         )
     }
+
+    /** The city from [cities] closest to [position]: a home city is always one of the list. */
+    fun nearestCity(position: Coordinates, cities: List<Place> = letterPlaces): Place =
+        cities.minBy { distanceKm(it, Place("", "", "", position.latitude, position.longitude)) }
 
     private fun snap(degrees: Double): Double = round(degrees / GRID_DEGREES) / 10.0
 }

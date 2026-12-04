@@ -148,6 +148,9 @@ private fun FriendList(state: FriendUiState, onRefresh: () -> Unit, onRemove: (P
                     } else {
                         friend.displayName
                     },
+                    note = friend.homeCity?.takeUnless { confirming }?.let {
+                        "${it.name}, ${it.country}"
+                    },
                     details = {
                         if (!confirming) {
                             if (friend.bio.isNotBlank()) {

@@ -12,6 +12,15 @@ which counts how much of our code is ai generated
 
 - Used Claude Code to fix a blank strip on the Sky map in wide windows.
 
+- Used Claude Code to split letters into "In flight" and "Waiting to land" so the pigeon
+  counter matches the list, and to show when the pigeon is back on the seal screen.
+
+- Used Claude Code to add hints on the seal screen when you or the recipient have no home
+  city.
+
+- Used Claude Code to tie a pigeon's return to the letter's arrival time again, removing the
+  "Waiting to land" split.
+
 - Used ai to help setup kotlin toolchain. I needed assistance making sure that the cmd line
   init tools did not overwrite our readme and I used it to give me the commands to run
 
@@ -30,6 +39,8 @@ which counts how much of our code is ai generated
 
 - Used Claude Code to add stationery to letter templates (paper backgrounds and font
   choices) and save it with each letter and skywriting.
+
+- Used Claude Code to add home cities to profiles and let senders choose when a letter lands.
 
 ## David
 

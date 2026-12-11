@@ -4,6 +4,12 @@ Pidgin brings back the letter. Write or speak something that deserves more than 
 
 Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event.
 
+![Login page](docs/login-page.png)
+
+![Desk screenshot](docs/desk-page.png)
+
+![Sky screenshot](docs/sky-page.png)
+
 ## Releases
 
 - [Version 0.40.0 Release — Android APK and macOS installer](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release)
@@ -20,6 +26,7 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 - [CI checks and manual AI review setup](docs/ci-cd.md)
 - [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
 - [Meeting minutes](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Meeting-Minutes)
+- [Team reflection](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections)
 
 ## Tech stack
 Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
@@ -28,10 +35,10 @@ Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client
 
 - **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main` except e.g. quick edits of the README.
 - **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any doc affected is updated.
-- **Communication.** [Discord] for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
+- **Communication.** Discord for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
 - **Availability.** Each member lists exam dates and known absences in `docs/availability.md` by Week 3.
 - **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
-- **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs, and reviews, and is reviewed at each demo.
+- **Contribution.** Each member works on assigned work items but contributes across the codebase. Contribution is visible through issues, MRs, and reviews, and is reviewed at each demo.
 
 ## Milestones
 
@@ -103,7 +110,7 @@ in a compatible IntelliJ IDEA or Android Studio version.
 - `project.yaml` lists modules; each module has a `module.yaml` configuration.
 - `libs.versions.toml` lists dependency versions.
 
-This is a fresh starter app. Product features and the required Ktor, Koog, Room,
+Product features and the required Ktor, Koog, Room,
 and Supabase integrations will be added as course work progresses. Follow
 [ARCHITECTURE.md](ARCHITECTURE.md) when adding them: screens and ViewModels call
 domain use cases, and data implementations provide storage and networking through

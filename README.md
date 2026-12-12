@@ -1,48 +1,129 @@
 # Pidgin
 
-Pidgin brings back the letter. Write or speak something that deserves more than a text, seal it as a dated PDF, and send it at pigeon speed to someone you know, to a stranger across the world, or to yourself years from now. Letters reach people through the channels they already use (email, in-app inbox), so the recipient never needs the app. A live flight map shows every pigeon in transit.
+Pidgin is a letter-writing app where messages are not instant. Each letter is sealed as a dated PDF and carried by a virtual pigeon, and it arrives only after a flight whose length depends on the real distance between sender and recipient.
 
-## Releases
+![Pidgin main screen](docs/images/main-screen.png)
 
-- [Version 0.20.0 Release — Android APK and macOS installer](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.20.0-Release)
-- [Build and packaging instructions](docs/releases/packaging.md)
+**Video introduction:** [Pidgin in 2 minutes (YouTube)](TODO-YOUTUBE-LINK)
 
 ## Product vision
 
-Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pidgin holding the recipient's address so the sender never needs to know it. See `docs/pigeon-physical-proposal.md`.
+Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pidgin holding the recipient's address so the sender never needs to know it. See [docs/pigeon-physical-proposal.md](docs/pigeon-physical-proposal.md).
 
-## Team
-- David Hu-Liu, dhuliu@uwaterloo.ca — Dev.
-- Enyu Pan, e7pan@uwaterloo.ca — Dev.
-- Francesco Culmone, fculmone@uwaterloo.ca — Dev.
-- Priyanshi Ramani, pramani@uwaterloo.ca — Dev.
+## Team information
 
-## Documentation links
-- [Kotlin formatting commands](docs/ci-cd.md#kotlin-formatting)
-- [CI checks and manual AI review setup](docs/ci-cd.md)
-- [Project proposal](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal)
+| Name | Email | Role |
+|---|---|---|
+| David Hu-Liu | dhuliu@uwaterloo.ca | Developer: Sky map, voice memos, risky features |
+| Enyu Pan | e7pan@uwaterloo.ca | Developer: letter composition, inbox, scheduling |
+| Francesco Culmone | fculmone@uwaterloo.ca | Developer: scaffolding, storage, CI/CD, releases |
+| Priyanshi Ramani | pramani@uwaterloo.ca | Developer: profiles, authentication, friends |
+
+**How to contact us:** email any team member at the addresses above. Day-to-day team coordination happens on our team Discord server.
+
 - [Meeting minutes](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Meeting-Minutes)
+- [Team reflections](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections)
+- [Team contract](#team-contract)
+
+## User documentation
+
+Full guide: **[User Documentation (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/User-Documentation)**. It covers installation, every feature and known limitations.
+
+**Supported platforms**
+- **Android** 7.0 (API 24) or later: sideloadable APK.
+- **macOS** on Apple Silicon: DMG installer with Java bundled.
+- Windows, Linux and Intel Macs can run the desktop app from source (see [Building from source](#building-from-source)).
+- An internet connection is required (data is stored in Supabase).
+
+**Install:** download the APK or DMG from the [latest release](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release). That page has step-by-step installation instructions.
+
+**Main features**
+- **Write and seal letters.** Compose with templates and stationery, optionally enclose a voice memo or have it written out into the letter by an LLM (Koog), then seal it as a dated PDF.
+- **Pigeon-speed delivery.** A letter flies between the sender's and recipient's home cities at 80 km/h along the great-circle route, so delivery time reflects real distance. You can also hold a letter for a week, a month or a year (letters to your future self).
+- **A flock of three pigeons.** Each user has three pigeons, and a pigeon is away until its letter lands. Progress bars and countdowns show each flight.
+- **The Sky.** A live map of every pigeon in flight, plus public skywritings for messages to strangers.
+- **Dovecote.** Your profile (name, username, bio, interests, home city from text or device location), and friends with friend requests.
+- **Desk and notifications.** Received letters appear as envelopes when they land, with an in-app "A pigeon has landed" notice. You can read a letter, play its voice memo, share the PDF and write back.
+
+**Additional setup:** none for the installers. Create an account in the app with any email and password.
+
+## Design documents
+
+- [Project proposal (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal) · [Proposal PDF](docs/pigeon-proposal.pdf) · [Wireframes](docs/pigeon-wireframes.html)
+- [Class diagram](docs/diagrams/class-diagram.md)
+- [ER diagram](docs/diagrams/er-diagram.md)
+- [Architecture](ARCHITECTURE.md)
+
+## Software releases
+
+- [Version 0.40.0 (Demo 4 / Wrapup)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release): **latest**, Android APK and macOS installer
+- [Version 0.30.0 (Demo 3)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.30.0-Release)
+- [Version 0.20.0 (Demo 2)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.20.0-Release)
+- [Build and packaging instructions](docs/releases/packaging.md)
+
+## Team reflections
+
+See [Team Reflections (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections).
+
+## Grading instructions
+
+See the user documentation above. No API keys or extra configuration are needed to run the installers: the Supabase backend is built into the app. To try the app:
+
+1. Install the APK or DMG from the [0.40.0 release](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release). The downloads require signing in to GitLab.
+2. Create **two accounts** (for example, one on Android and one on desktop) with any email and password.
+3. On each account, set a home city in the Dovecote, then add the other account as a friend by username and accept the request.
+4. Send a letter from one account to the other. Choose two nearby cities if you want it to land quickly. Watch it on the Sky map.
+
+Tests: `./kotlin test -p jvm` runs 173 JVM unit tests in `shared/test`.
+
+Voice-to-text ("Write it out") needs an OpenRouter key bundled at build time (`shared/composeResources/files/openrouter.key`, gitignored). Recording and enclosing voice memos work without it. See [docs/voice-memos.md](docs/voice-memos.md).
+
+---
+
+## Building from source
+
+Pidgin uses the Kotlin Toolchain with Compose Multiplatform for Android and desktop. The wrapper downloads the pinned toolchain on first use, so no global installation is needed.
+
+```sh
+./kotlin build
+./kotlin test -p jvm
+./kotlin run -m desktopApp
+./kotlin run -m androidApp
+```
+
+On Windows, use `kotlin.bat` instead of `./kotlin`. Running the Android app requires an emulator or connected device.
+
+- `androidApp/`: the Android entry point and resources.
+- `desktopApp/`: the desktop entry point.
+- `shared/`: shared Compose UI, domain and data code (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+- `docs/`: proposal, diagrams, Supabase SQL migrations, release packaging and [AI usage](docs/ai-usage.md).
+
+See [CI and formatting instructions](docs/ci-cd.md) for shared checks.
 
 ## Tech stack
-Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor client and server · Supabase · Koog · MapLibre / OpenStreetMap
+
+Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor · Supabase · Koog · Kotlin Toolchain · kotlin-test/JUnit · MapLibre / OpenStreetMap
 
 ## Team contract
 
-- **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main` except e.g. quick edits of the README.
-- **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any doc affected is updated.
-- **Communication.** [Discord/Slack] for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
-- **Availability.** Each member lists exam dates and known absences in `docs/availability.md` by Week 3.
+- **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main`, except quick edits such as README changes.
+- **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any affected doc is updated.
+- **Communication.** Discord for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
+- **Availability.** Each member lists exam dates and known absences by Week 3.
 - **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
-- **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs, and reviews, and is reviewed at each demo.
+- **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs and reviews, and is reviewed at each demo.
 
 ## Milestones
 
-| Demo | Week | Features |
+| Demo | Week | Planned features |
 |---|---|---|
 | Demo 1 | 2 | Proposal, wireframes, GitLab setup |
 | Demo 2 | 7 | Auth, compose with templates, date stamp, seal to PDF, schedule by duration or date, in-app inbox, email delivery end to end |
 | Demo 3 | 10 | Durable scheduler, pigeon-speed timing from geocoded distance, flight map, letters to future self, profiles and dovecote, contacts by phone, voice pigeon v1, desktop parity |
 | Demo 4 | 13 | Voice by email, dictation to draft (LLM), anonymous letters with safety controls, stationery, Lob print proof, release with installers |
+| Final submission | — | Documentation, diagrams, team reflections |
+
+What shipped compared with this plan is discussed in [Team Reflections](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections).
 
 ## Timeline
 
@@ -76,36 +157,3 @@ gantt
         Contacts from external sources - loading from phone, etc. :2026-11-15, 2026-11-29
         Stationery, polish, release (Priyanshi)    :2026-11-29, 2026-12-03
 ```
-
-
-## Getting started
-
-Pidgin uses Kotlin Toolchain with Compose Multiplatform for Android and Desktop.
-The wrapper downloads the pinned toolchain on first use; a global installation is
-not required. Internet access is needed to download the toolchain and dependencies.
-
-```sh
-./kotlin build
-./kotlin test -p jvm
-./kotlin run -m desktopApp
-./kotlin run -m androidApp
-```
-
-On Windows, use `kotlin.bat` instead of `./kotlin`. Running the Android app requires
-an emulator or connected device. Kotlin Toolchain provisions the Android SDK.
-For IDE support, install the Kotlin Toolchain and Kotlin Multiplatform plugins
-in a compatible IntelliJ IDEA or Android Studio version.
-
-- `androidApp/` contains the Android entry point and resources.
-- `desktopApp/` contains the Desktop entry point.
-- `shared/` contains shared Compose UI and platform code.
-- `project.yaml` lists modules; each module has a `module.yaml` configuration.
-- `libs.versions.toml` lists dependency versions.
-
-This is a fresh starter app. Product features and the required Ktor, Koog, Room,
-and Supabase integrations will be added as course work progresses. Follow
-[ARCHITECTURE.md](ARCHITECTURE.md) when adding them: screens and ViewModels call
-domain use cases, and data implementations provide storage and networking through
-domain repository interfaces.
-
-See [CI and formatting instructions](docs/ci-cd.md) for shared checks.

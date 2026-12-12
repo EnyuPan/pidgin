@@ -2,20 +2,20 @@
 
 ## 1. Overview
 
-Pidgin is an Android application for composing messages that are delivered at a
+Pidgin is an Android and desktop application for composing messages that are delivered at a
 later scheduled time instead of being delivered like an instant message service. This
 essentially mimics a pigeon carrying a message.
 
-The Android application follows a layered architecture consisting of UI, domain, and data layers.
+Both clients follow a layered architecture consisting of UI, domain, and data layers.
 These layers separate presentation, business logic, and data access responsibilities. The call
 flow must be unidirectional from the ui down. The domain layer must be utilized and the ui should
 never directly call the data layer
 
-### Current starter project
+### Current project
 
 The Kotlin Toolchain project has Android and Desktop entry points in `androidApp/` and
-`desktopApp/`, with shared Compose code in `shared/`. Authentication, profiles, and the
-first letter-sending and receiving flow are implemented in the shared module. Letters are
+`desktopApp/`, with shared Compose code in `shared/`. Authentication, profiles, friends,
+scheduled letters, the sky map, and voice features are implemented in the shared module. Letters are
 stored in Supabase through the data layer; this flow does not yet cache letters locally.
 Shared UI, domain, and data code should follow the same boundaries inside `shared/src/`.
 Platform-specific implementations belong in the corresponding `src@android/` or
@@ -34,27 +34,26 @@ parties are considered possible future extensions rather than part of the core a
 
 ## 3. High-Level System Architecture
 
-Pidgin consists of an Android application and a Supabase backend. The Android application
-communicates with Supabase using the Ktor client for network requests.
+Pidgin consists of Android and desktop clients and a Supabase backend. The clients
+communicate with Supabase using the Ktor client for network requests.
 
 Supabase is responsible primarily for remote data storage. Scheduled messages are stored with
-their intended delivery time, and the Android application requests only messages whose scheduled
-delivery time has passed. This allows messages to become available independently of whether the
+their intended delivery time, and the clients request only arrived messages for the inbox.
+This allows messages to become available independently of whether the
 sender's device remains online, without requiring a continuously running backend server.
 
-The initial implementation filters for arrived messages when the Android application queries
-Supabase. When authenticated message access is implemented, Supabase Row Level Security should
-also prevent recipients from reading messages before their scheduled delivery time.
+The Supabase Row Level Security policy defined in `docs/sql-for-supabse.sql` lets senders read
+their own sent letters and prevents recipients from reading letters before their scheduled delivery time.
 
 For the current implementation, Pidgin will not use scheduled cron jobs or push notifications.
 If push notifications are introduced later, a notification service such as Firebase Cloud Messaging
 may be added. Until then, the architecture remains intentionally simple, with Supabase providing
-remote persistence and application business logic remaining primarily within the Android domain
+remote persistence and application business logic remaining primarily within the shared domain
 layer.
 
-## 4. Android Application Architecture
+## 4. Shared Application Architecture
 
-Pidgin's Android client is organized into three layers: UI, domain, and data. Each layer has a
+Pidgin's shared client code is organized into three layers: UI, domain, and data. Each layer has a
 distinct responsibility and should contain only code relevant to that responsibility.
 
 ### 4.1 UI Layer
@@ -64,7 +63,7 @@ distinct responsibility and should contain only code relevant to that responsibi
 - UI state
 - User events
 - Depends on the domain layer
-- Must not access repositories implementations, Room, Ktor, or Supabase directly
+- Must not access repositories implementations, Ktor, or Supabase directly
 
 ### 4.2 Domain Layer
 
@@ -79,14 +78,13 @@ distinct responsibility and should contain only code relevant to that responsibi
 
 - Repository implementations
 - Local and remote data access
-- Room / SQLite
 - Ktor networking
 - Supabase communication
 - Maps external data into domain models
 
 ## 5. Dependency and Data Flow
 
-The Android application follows a one-directional dependency structure. The UI layer depends on
+The shared application code follows a one-directional dependency structure. The UI layer depends on
 the domain layer, while the data layer implements interfaces defined by the domain layer. The
 domain layer does not depend on either the UI or data layers.
 
@@ -105,7 +103,7 @@ flowchart TD
     UseCase[Use Case]
     Repo[Repository Interface]
     Impl[Repository Implementation]
-    Source[Room / Ktor / Supabase]
+    Source[Ktor / Supabase]
 
     Screen -->|User event| VM
     VM --> UseCase
@@ -117,40 +115,36 @@ flowchart TD
 Results flow back through the architecture and are converted into UI state by the ViewModel before
 being displayed by Compose.
 
-UI components must not directly access repository implementations, Room, Ktor, Supabase, or other
+UI components must not directly access repository implementations, Ktor, Supabase, or other
 data sources. Business operations should pass through the domain layer, while purely presentational
 state changes may remain within the UI layer.
 
 ## 6. Project Structure
 
-The Android application is organized by architectural responsibility:
+The shared module is organized by layer first, then mostly by feature:
 
 ```text
-pidgin/
-├── ui/
-│   ├── screens/
-│   └── viewmodel/
-│
-├── domain/
-│   ├── model/
-│   ├── repository/
-│   └── usecase/
-│
-├── data/
-│   ├── repository/
-│   ├── local/
-│   └── remote/
-│
-└── di/
+├── androidApp/          Android entry point
+├── desktopApp/          Desktop entry point
+└── shared/
+    ├── composeResources/
+    ├── src/
+    │   ├── App.kt       Shared Compose entry point
+    │   ├── ui/
+    │   ├── domain/
+    │   ├── data/
+    │   └── di/
+    ├── src@android/
+    ├── src@jvm/
+    ├── test/
+    ├── test@android/
+    └── test@jvm/
 ```
 
-- `ui/` contains Compose screens, ViewModels, and other presentation-related code.
-- `domain/model/` contains application-level models used by business logic.
-- `domain/repository/` contains repository interfaces.
-- `domain/usecase/` contains application use cases.
-- `data/repository/` contains repository implementations.
-- `data/local/` contains Room, SQLite, DAOs, and other local persistence code.
-- `data/remote/` contains Ktor networking and Supabase-related data access.
+- `ui/` contains Compose screens, ViewModels, and shared presentation code such as components and themes.
+- `domain/` contains models, repository interfaces, and use cases grouped by feature.
+- `data/` contains repository implementations and infrastructure code grouped by feature. For example,
+  `domain/letter/` defines letter models and operations, and `data/letter/` implements Supabase access.
 - `di/` contains Koin modules that connect interfaces to their implementations and construct
   application dependencies.
 
@@ -184,10 +178,8 @@ dependency lifetimes such as singletons, factories, and ViewModels.
 ## 9. Data Sources and Infrastructure
 
 Pidgin uses Supabase as its remote database and Ktor for network communication from the data layer.
-Room with SQLite is used for local persistence and caching.
 
-Supabase remains the source of truth for shared application data, while SQLite may be used to
-provide faster local reads and reduce unnecessary network requests.
+Supabase remains the source of truth for shared application data.
 
 ## 10. Testing Strategy
 
@@ -204,7 +196,7 @@ UI tests may be added for important Compose interactions and user flows where ap
 
 When adding or modifying features, developers should follow these rules:
 
-- UI components must not directly access Room, Ktor, Supabase, or repository implementations.
+- UI components must not directly access Ktor, Supabase, or repository implementations.
 - Business operations should pass through the domain layer using use cases.
 - Purely presentational state changes may remain within the UI layer.
 - Repository interfaces belong in the domain layer, while repository implementations belong in the

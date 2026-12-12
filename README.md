@@ -14,10 +14,10 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 
 | Name | Email | Role |
 |---|---|---|
-| David Hu-Liu | dhuliu@uwaterloo.ca | Developer: Sky map, voice memos, risky features |
-| Enyu Pan | e7pan@uwaterloo.ca | Developer: letter composition, inbox, scheduling |
-| Francesco Culmone | fculmone@uwaterloo.ca | Developer: scaffolding, storage, CI/CD, releases |
-| Priyanshi Ramani | pramani@uwaterloo.ca | Developer: profiles, authentication, friends |
+| David Hu-Liu | dhuliu@uwaterloo.ca | Developer: UI, Sky map, skywriting, voice memos |
+| Enyu Pan | e7pan@uwaterloo.ca | Developer: letter sending, inbox, friends, notifications, home cities |
+| Francesco Culmone | fculmone@uwaterloo.ca | Developer: scaffolding, CI/CD, Supabase storage, letter aesthetics, UI polish |
+| Priyanshi Ramani | pramani@uwaterloo.ca | Developer: profiles, authentication, templates, stationery, release |
 
 **How to contact us:** email any team member at the addresses above. Day-to-day team coordination happens on our team Discord server.
 
@@ -44,6 +44,12 @@ Full guide: **[User Documentation (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon
 - **The Sky.** A live map of every pigeon in flight, plus public skywritings for messages to strangers.
 - **Dovecote.** Your profile (name, username, bio, interests, home city from text or device location), and friends with friend requests.
 - **Desk and notifications.** Received letters appear as envelopes when they land, with an in-app "A pigeon has landed" notice. You can read a letter, play its voice memo, share the PDF and write back.
+
+**Screenshots**
+
+![Login page](docs/login-page.png)
+
+![Sky screenshot](docs/sky-page.png)
 
 **Additional setup:** none for the installers. Create an account in the app with any email and password.
 
@@ -111,7 +117,7 @@ Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor · Sup
 - **Communication.** Discord for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
 - **Availability.** Each member lists exam dates and known absences by Week 3.
 - **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
-- **Contribution.** Each member owns one module but contributes across the codebase. Contribution is visible through issues, MRs and reviews, and is reviewed at each demo.
+- **Contribution.** Each member works on assigned work items but contributes across the codebase. Contribution is visible through issues, MRs and reviews, and is reviewed at each demo.
 
 ## Milestones
 
@@ -140,20 +146,23 @@ gantt
     section Disruptions
         Reading week           :crit, 2026-10-10, 2026-10-18
     section Sprint 1
-        Scaffold, server (Francesco) :2026-09-21, 2026-09-27
+        Scaffold; set up CI/CD (Francesco) :2026-09-21, 2026-09-27
         Rudimentary UI (David)   :2026-09-21, 2026-10-11
-        Storage with SQLite, Supabase (Francesco):2026-09-21, 2026-10-11
-        Composition and templates (Enyu)      :2026-09-27, 2026-10-18
+        Remote Storage with Supabase (Francesco):2026-09-21, 2026-10-11
+        Letter sending (Enyu)      :2026-09-27, 2026-10-18
         Profiles and authentications (Priyanshi)   :2026-10-04, 2026-10-25
         Inbox, desk (Enyu)   :2026-10-18, 2026-10-25
     section Sprint 2
-        Set up geocoding/map (David)   :2026-10-18, 2026-11-01
-        Letter sending, scheduler (Enyu) :2026-11-01, 2026-11-15
-        Integrate map with scheduler/contacts (David) :2026-11-01, 2026-11-15
-        Contacts, friend requests (Priyanshi) :2026-10-25, 2026-11-15
+        Contacts and friend requests (Enyu) :2026-11-01, 2026-11-15
+        In-app notifications (Enyu) :2026-11-01, 2026-11-15
+        Letter templates (Priyanshi) :2026-11-01, 2026-11-15
+        Sky screen (map/geocoding) (David) :2026-10-25, 2026-11-15
+        Skywriting (David) :2026-10-25, 2026-11-15
     section Sprint 3
-        Voice memos (David)       :2026-11-15, 2026-11-22
-        Anonymous letters/strange pen pals (Enyu)   :2026-11-15, 2026-11-29
-        Contacts from external sources - loading from phone, etc. :2026-11-15, 2026-11-29
+        Profile interest tags (Enyu)   :2026-11-15, 2026-11-29
+        Aesthetics for letters (Francesco)   :2026-11-15, 2026-11-29
+        UI polish (Francesco)   :2026-11-15, 2026-11-29
+        Home cities & letter speeds (Enyu) :2026-11-15, 2026-11-29
+        Voice memos (David)       :2026-11-15, 2026-11-29
         Stationery, polish, release (Priyanshi)    :2026-11-29, 2026-12-03
 ```

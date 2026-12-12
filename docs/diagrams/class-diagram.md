@@ -108,7 +108,3 @@ classDiagram
     SupabaseVoiceMemoRepository ..|> VoiceMemoRepository
     SupabaseAuthRepository ..|> AuthRepository
 ```
-
-Not drawn: other domain models (`Place`, `Stationery`, `SkyLetter`, `FriendRequest`,
-`EnclosedVoiceMemo`), voice recorder/player/dictation interfaces, map tiles and location sources,
-and the shared Ktor `HttpClient` and `SupabaseSession` that every Supabase repository uses.

@@ -1,8 +1,6 @@
 # Entity-Relationship Diagram
 
-Supabase (PostgreSQL) schema after applying `docs/sql-for-supabse.sql` and all `docs/sql-add-*.sql`
-migrations. Only key columns are shown. There is no Room/SQLite schema yet (no `@Entity` or
-`@Database` in `shared/src`), so there is no local-cache diagram.
+Pidgin's Supabase (PostgreSQL) database. Only key columns are shown.
 
 ```mermaid
 erDiagram

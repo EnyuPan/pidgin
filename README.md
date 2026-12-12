@@ -4,7 +4,7 @@ Pidgin is a letter-writing app where messages are not instant. Each letter is se
 
 ![Pidgin main screen](docs/images/main-screen.png)
 
-**Video introduction:** [Pidgin in 2 minutes (YouTube)](https://youtu.be/IjK__GLE_aw)
+**Video introduction:** [Pidgin video introduction (YouTube)](https://youtu.be/nBa1GoQDEnk)
 
 ## Product vision
 

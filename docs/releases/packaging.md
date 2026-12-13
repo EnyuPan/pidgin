@@ -65,9 +65,21 @@ is no separately deployed application service to package as a Docker image.
 
 Before publishing, verify APK metadata and signature with Android SDK `aapt`
 and `apksigner`, launch the bundled macOS executable, and verify the DMG with
-`hdiutil verify`. Publish both installers and SHA256SUMS as GitLab release
-assets and link them from the release wiki page. Tag the tested main commit
-as `v0.40.0`; GitLab supplies source archives for that tag.
+`hdiutil verify`. Check the generated checksums with
+`(cd build/release && shasum -a 256 -c SHA256SUMS)`.
+
+Upload the following three
+files to the existing release at
+https://github.com/EnyuPan/pidgin/releases/tag/v0.40.0:
+
+- `Pidgin-0.40.0-android.apk`
+- `Pidgin-0.40.0-macos-arm64.dmg`
+- `SHA256SUMS`
+
+On GitHub, open the release and choose **Edit release**. Drag these files from
+`docs/releases/` (or the matching `build/release/` outputs) into the release's
+assets area, then save the release. GitHub serves the assets at
+`https://github.com/EnyuPan/pidgin/releases/download/v0.40.0/<filename>`.
 
 References: [Kotlin Toolchain Android packaging](https://kotlin-toolchain.org/0.13/user-guide/product-types/android-app/)
 and [JVM packaging](https://kotlin-toolchain.org/0.13/user-guide/product-types/jvm-app/).

@@ -6,10 +6,6 @@ Pidgin is a letter-writing app where messages are not instant. Each letter is se
 
 **Video introduction:** [Pidgin video introduction (YouTube)](https://youtu.be/nBa1GoQDEnk)
 
-## Product vision
-
-Messaging made saying things free, so nothing said means anything. Pidgin is the one place for correspondence that matters: letters to people you love, to strangers, and to your future self, in a form that looks like paper and arrives as an event. The digital pigeon is this term's product. The long-term vision is physical: the same letter, a handwritten card, or a gift delivered anywhere in the world, with Pidgin holding the recipient's address so the sender never needs to know it. See [docs/pigeon-physical-proposal.md](docs/pigeon-physical-proposal.md).
-
 ## Team information
 
 | Name | Email | Role |
@@ -19,15 +15,12 @@ Messaging made saying things free, so nothing said means anything. Pidgin is the
 | Francesco Culmone | fculmone@uwaterloo.ca | Developer: scaffolding, CI/CD, Supabase storage, letter aesthetics, UI polish |
 | Priyanshi Ramani | pramani@uwaterloo.ca | Developer: profiles, authentication, templates, stationery, release |
 
-**How to contact us:** email any team member at the addresses above. Day-to-day team coordination happens on our team Discord server.
-
-- [Meeting minutes](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Meeting-Minutes)
-- [Team reflections](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections)
-- [Team contract](#team-contract)
+- [Meeting minutes](docs/wiki/Meeting_Minutes.md)
+- [Team reflections](docs/wiki/Team_Reflections.md)
 
 ## User documentation
 
-Full guide: **[User Documentation (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/User-Documentation)**. It covers installation, every feature and known limitations.
+Full guide: **[User Documentation](docs/wiki/User_Documentation.md)**.
 
 **Supported platforms**
 - **Android** 7.0 (API 24) or later: sideloadable APK.
@@ -35,10 +28,10 @@ Full guide: **[User Documentation (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon
 - Windows, Linux and Intel Macs can run the desktop app from source (see [Building from source](#building-from-source)).
 - An internet connection is required (data is stored in Supabase).
 
-**Install:** download the APK or DMG from the [latest release](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release). That page has step-by-step installation instructions.
+**Install:** download the APK or DMG from the [latest release](docs/wiki/Version_0.40.0_Release.md). That page has step-by-step installation instructions.
 
 **Main features**
-- **Write and seal letters.** Compose with templates and stationery, optionally enclose a voice memo or have it written out into the letter by an LLM (Koog), then seal it as a dated PDF.
+- **Write and seal letters.** Compose with templates and stationery, optionally enclose a voice memo, then seal it as a dated letter.
 - **Pigeon-speed delivery.** A letter flies between the sender's and recipient's home cities at 80 km/h along the great-circle route, so delivery time reflects real distance. You can also hold a letter for a week, a month or a year (letters to your future self).
 - **A flock of three pigeons.** Each user has three pigeons, and a pigeon is away until its letter lands. Progress bars and countdowns show each flight.
 - **The Sky.** A live map of every pigeon in flight, plus public skywritings for messages to strangers.
@@ -51,40 +44,21 @@ Full guide: **[User Documentation (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon
 
 ![Sky screenshot](docs/sky-page.png)
 
-**Additional setup:** none for the installers. Create an account in the app with any email and password.
-
 ## Design documents
 
-- [Project proposal (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Project-Proposal) · [Proposal PDF](docs/pigeon-proposal.pdf) · [Wireframes](docs/pigeon-wireframes.html)
+- [Project proposal](docs/wiki/Project_Proposal.md) · [Proposal PDF](docs/pigeon-proposal.pdf) · [Wireframes](docs/pigeon-wireframes.html)
 - [Class diagram](docs/diagrams/class-diagram.md)
 - [ER diagram](docs/diagrams/er-diagram.md)
 - [Architecture](ARCHITECTURE.md)
 
 ## Software releases
 
-- [Version 0.40.0 (Demo 4 / Wrapup)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release): **latest**, Android APK and macOS installer
+Versions 0.20–0.30 were hosted on GitLab and are accessible only to users with access to that project. Version 0.40.0 is the latest release and is hosted on [GitHub Releases](https://github.com/EnyuPan/pidgin/releases/tag/v0.40.0).
+
+- [Version 0.40.0 (Demo 4 / Wrapup)](docs/wiki/Version_0.40.0_Release.md): **latest**, Android APK and macOS installer
 - [Version 0.30.0 (Demo 3)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.30.0-Release)
 - [Version 0.20.0 (Demo 2)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.20.0-Release)
 - [Build and packaging instructions](docs/releases/packaging.md)
-
-## Team reflections
-
-See [Team Reflections (wiki)](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections).
-
-## Grading instructions
-
-See the user documentation above. No API keys or extra configuration are needed to run the installers: the Supabase backend is built into the app. To try the app:
-
-1. Install the APK or DMG from the [0.40.0 release](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Version-0.40.0-Release). The downloads require signing in to GitLab.
-2. Create **two accounts** (for example, one on Android and one on desktop) with any email and password.
-3. On each account, set a home city in the Dovecote, then add the other account as a friend by username and accept the request.
-4. Send a letter from one account to the other. Choose two nearby cities if you want it to land quickly. Watch it on the Sky map.
-
-Tests: `./kotlin test -p jvm` runs 173 JVM unit tests in `shared/test`.
-
-Voice-to-text ("Write it out") needs an OpenRouter key bundled at build time (`shared/composeResources/files/openrouter.key`, gitignored). Recording and enclosing voice memos work without it. See [docs/voice-memos.md](docs/voice-memos.md).
-
----
 
 ## Building from source
 
@@ -110,15 +84,6 @@ See [CI and formatting instructions](docs/ci-cd.md) for shared checks.
 
 Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor · Supabase · Koog · Kotlin Toolchain · kotlin-test/JUnit · MapLibre / OpenStreetMap
 
-## Team contract
-
-- **Work.** Every task is a GitLab issue with one assignee and a milestone. Work happens on a branch named `<issue>-<slug>`, merged to `main` by merge request with one teammate's review. No direct commits to `main`, except quick edits such as README changes.
-- **Definition of done.** Code compiles on Android and Desktop, tests pass in CI, the issue is closed with `Closes #n` in the MR, and any affected doc is updated.
-- **Communication.** Discord for daily coordination. Reply within 24 hours on weekdays. Flag blockers as soon as they appear, not at the next meeting.
-- **Availability.** Each member lists exam dates and known absences by Week 3.
-- **Conflict.** Disagreements are raised in the team channel first, then at the next sync. If unresolved after one meeting, the team asks the TA. Decisions are recorded in minutes.
-- **Contribution.** Each member works on assigned work items but contributes across the codebase. Contribution is visible through issues, MRs and reviews, and is reviewed at each demo.
-
 ## Milestones
 
 | Demo | Week | Planned features |
@@ -128,8 +93,6 @@ Kotlin Multiplatform · Compose Multiplatform (Android + Desktop) · Ktor · Sup
 | Demo 3 | 10 | Durable scheduler, pigeon-speed timing from geocoded distance, flight map, letters to future self, profiles and dovecote, contacts by phone, voice pigeon v1, desktop parity |
 | Demo 4 | 13 | Voice by email, dictation to draft (LLM), anonymous letters with safety controls, stationery, Lob print proof, release with installers |
 | Final submission | — | Documentation, diagrams, team reflections |
-
-What shipped compared with this plan is discussed in [Team Reflections](https://git.uwaterloo.ca/dhuliu/pigeon/-/wikis/Team-Reflections).
 
 ## Timeline
 
